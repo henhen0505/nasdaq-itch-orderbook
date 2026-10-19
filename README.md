@@ -73,6 +73,24 @@ See [docs/performance_log.md](docs/performance_log.md) for the full results, met
 
 This project uses a ~100 MB compressed NASDAQ ITCH 5.0 sample (Dec 30, 2019) filtered to 5 tickers: AAPL, MSFT, GOOGL, AMZN, NVDA. The binary sample file is not committed (gitignored under `data/`).
 
+## Concurrency extension (branch `v2-concurrency`)
+
+Everything above describes `v1` (tag `v1`, the `main` branch): single-threaded by design. This branch adds a concurrent layer on top of the same parser and order book, built stage by stage with a correctness oracle (the single-threaded run) at every step:
+
+- **Pipeline:** parser thread and book thread connected by a bounded lock-free SPSC ring buffer (acquire/release atomics, cache-line padded), with a mutex and condition-variable baseline for comparison.
+- **Allocation:** intrusive-list order storage over a pooled slab, an open-addressing order index and PMR price-level pools. Measured result: zero `operator new` calls on the consumer thread after warmup (the whole program still allocates about 33 times at startup).
+- **Latency:** fixed-bucket histogram with a separate service-time measurement (dequeue to book updated).
+- **IPC:** shared-memory seqlock snapshot publisher with a separate reader process, bounded retries and writer-crash detection.
+- **Feed handler:** MoldUDP64-format receiver with sequence tracking, bounded reordering, retransmit and explicit halt on unrecoverable gaps, tested with seeded fault injection (loopback and in-memory transports only).
+
+What this is not: throughput never measurably beat the single-threaded run at this data volume (55,748 messages), the seqlock is x86 only and TSan does not validate its fence placement, and the feed handler's wire layout has not been checked against the primary NASDAQ document. See [docs/performance_log.md](docs/performance_log.md) (Stages 6-10) for measured numbers and caveats.
+
+Linux / sanitizer builds (no MySQL needed):
+
+```bash
+bash scripts/wsl_test.sh wsl-gcc-release   # or wsl-gcc-tsan, wsl-gcc-asan
+```
+
 ## License
 
 MIT -- see [LICENSE](LICENSE).
