@@ -1,0 +1,63 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 20,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "msvc-release",
+            "displayName": "MSVC Release (x64, MySQL on, needs VCPKG_ROOT)",
+            "generator": "Visual Studio 17 2022",
+            "architecture": "x64",
+            "binaryDir": "${sourceDir}/build/msvc-release",
+            "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+            "cacheVariables": {
+                "MDE_WITH_MYSQL": "ON"
+            }
+        },
+        {
+            "name": "wsl-gcc-release",
+            "displayName": "GCC Release (WSL, no MySQL)",
+            "generator": "Unix Makefiles",
+            "binaryDir": "$env{HOME}/build/market-data-engine/wsl-gcc-release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++",
+                "MDE_WITH_MYSQL": "OFF"
+            }
+        },
+        {
+            "name": "wsl-gcc-tsan",
+            "displayName": "GCC ThreadSanitizer (WSL)",
+            "generator": "Unix Makefiles",
+            "binaryDir": "$env{HOME}/build/market-data-engine/wsl-gcc-tsan",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++",
+                "CMAKE_C_FLAGS": "-fsanitize=thread -g -O1",
+                "CMAKE_CXX_FLAGS": "-fsanitize=thread -g -O1 -DMDE_SEQLOCK_SEQ_CST",
+                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=thread",
+                "MDE_WITH_MYSQL": "OFF"
+            }
+        },
+        {
+            "name": "wsl-gcc-asan",
+            "displayName": "GCC ASan + UBSan (WSL)",
+            "generator": "Unix Makefiles",
+            "binaryDir": "$env{HOME}/build/market-data-engine/wsl-gcc-asan",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_COMPILER": "gcc",
+                "CMAKE_CXX_COMPILER": "g++",
+                "CMAKE_C_FLAGS": "-fsanitize=address,undefined -g -O1 -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -g -O1 -fno-omit-frame-pointer",
+                "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
+                "MDE_WITH_MYSQL": "OFF"
+            }
+        }
+    ]
+}

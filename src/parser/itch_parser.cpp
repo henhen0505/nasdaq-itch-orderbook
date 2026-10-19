@@ -165,8 +165,13 @@ const std::unordered_set<std::string>& target_tickers() {
 }
 
 void parse_buffer(const uint8_t* data, size_t size, const ItchMessageCallback& callback) {
+    MessageParser parser;
+    parser.parse(data, size, callback);
+}
+
+void MessageParser::parse(const uint8_t* data, size_t size, const ItchMessageCallback& callback) {
     BinaryReader main_reader(data, size);
-    std::unordered_set<uint16_t> allowed_locates;
+    std::unordered_set<uint16_t>& allowed_locates = allowed_locates_;
 
     while (main_reader.remaining() >= 2) {
         uint16_t frame_len = main_reader.read_be_u16();

@@ -88,10 +88,17 @@ StockDirectoryMessage make_stock_directory(uint16_t stock_locate) {
 
 } // namespace
 
+// Every OrderBook case runs against both storage policies (std::list baseline
+// and the pooled intrusive-list implementation).
+template <typename Policy>
+class OrderBookTyped : public ::testing::Test {};
+using BookPolicies = ::testing::Types<StdPolicy, PoolPolicy>;
+TYPED_TEST_SUITE(OrderBookTyped, BookPolicies);
+
 // --- OrderBook: BBO, spread, midpoint -----------------------------------
 
-TEST(OrderBookTest, BestBidIsHighestOfThreeBids) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, BestBidIsHighestOfThreeBids) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 100);
     book.add_order(2, 'B', 1005000, 100);
     book.add_order(3, 'B', 1002000, 100);
@@ -100,8 +107,8 @@ TEST(OrderBookTest, BestBidIsHighestOfThreeBids) {
     EXPECT_EQ(*book.best_bid(), 1005000u);
 }
 
-TEST(OrderBookTest, BestAskIsLowestAndSpreadAndMidpointAreCorrect) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, BestAskIsLowestAndSpreadAndMidpointAreCorrect) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 100); // $100.00
     book.add_order(2, 'S', 1010000, 100); // $101.00
     book.add_order(3, 'S', 1008000, 100); // $100.80
@@ -118,8 +125,8 @@ TEST(OrderBookTest, BestAskIsLowestAndSpreadAndMidpointAreCorrect) {
 
 // --- OrderBook: cancel / execute quantity mechanics ---------------------
 
-TEST(OrderBookTest, PartialCancelReducesQuantityOrderStillPresent) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, PartialCancelReducesQuantityOrderStillPresent) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 1000);
 
     book.cancel_order(1, 400);
@@ -135,8 +142,8 @@ TEST(OrderBookTest, PartialCancelReducesQuantityOrderStillPresent) {
     EXPECT_EQ(depth[0].second, 600u);
 }
 
-TEST(OrderBookTest, FullCancelRemovesOrderAndEmptyPriceLevel) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, FullCancelRemovesOrderAndEmptyPriceLevel) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 1000);
 
     book.cancel_order(1, 1000); // cancels exactly the remaining amount
@@ -147,8 +154,8 @@ TEST(OrderBookTest, FullCancelRemovesOrderAndEmptyPriceLevel) {
     EXPECT_EQ(book.quantity_anomaly_count(), 0u);
 }
 
-TEST(OrderBookTest, ExecutePartialThenFullFillRemovesOrderAndLevel) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, ExecutePartialThenFullFillRemovesOrderAndLevel) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'S', 2000000, 800);
 
     book.execute_order(1, 300); // partial fill
@@ -162,8 +169,8 @@ TEST(OrderBookTest, ExecutePartialThenFullFillRemovesOrderAndLevel) {
     EXPECT_EQ(book.quantity_anomaly_count(), 0u);
 }
 
-TEST(OrderBookTest, CancelMoreThanRemainingClampsAndCountsAnomaly) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, CancelMoreThanRemainingClampsAndCountsAnomaly) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 500);
 
     book.cancel_order(1, 700); // more than remaining -- must clamp, not underflow
@@ -174,8 +181,8 @@ TEST(OrderBookTest, CancelMoreThanRemainingClampsAndCountsAnomaly) {
     EXPECT_EQ(book.unresolved_reference_count(), 0u); // the reference itself was valid
 }
 
-TEST(OrderBookTest, DeleteRemovesOrderRegardlessOfRemainingQuantity) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, DeleteRemovesOrderRegardlessOfRemainingQuantity) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 500);
     book.add_order(2, 'B', 1000000, 300); // second order at the same level so it survives
 
@@ -192,8 +199,8 @@ TEST(OrderBookTest, DeleteRemovesOrderRegardlessOfRemainingQuantity) {
 
 // --- OrderBook: unresolved references ------------------------------------
 
-TEST(OrderBookTest, UnresolvedReferenceOperationsNoOpAndCountRatherThanCrash) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, UnresolvedReferenceOperationsNoOpAndCountRatherThanCrash) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 100); // one real order, to confirm it's untouched
 
     EXPECT_EQ(book.unresolved_reference_count(), 0u);
@@ -221,8 +228,8 @@ TEST(OrderBookTest, UnresolvedReferenceOperationsNoOpAndCountRatherThanCrash) {
 
 // --- OrderBook: replace ---------------------------------------------------
 
-TEST(OrderBookTest, ReplaceMovesOrderToNewPriceLevelSameSide) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, ReplaceMovesOrderToNewPriceLevelSameSide) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 100); // original bid: $100.00, 100 shares
 
     book.replace_order(1, 2, 1002000, 250); // -> $100.20, 250 shares
@@ -244,8 +251,8 @@ TEST(OrderBookTest, ReplaceMovesOrderToNewPriceLevelSameSide) {
 
 // --- OrderBook: FIFO price-time priority -----------------------------------
 
-TEST(OrderBookTest, ExecutePreservesFifoPriceTimePriority) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, ExecutePreservesFifoPriceTimePriority) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 300); // first in at this price
     book.add_order(2, 'B', 1000000, 500); // second in, same price
 
@@ -270,8 +277,8 @@ TEST(OrderBookTest, ExecutePreservesFifoPriceTimePriority) {
 
 // --- OrderBook: imbalance ---------------------------------------------------
 
-TEST(OrderBookTest, ImbalanceMatchesHandCalculatedExpectation) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, ImbalanceMatchesHandCalculatedExpectation) {
+    OrderBookImpl<TypeParam> book;
     book.add_order(1, 'B', 1000000, 300);
     book.add_order(2, 'B', 1000000, 200); // total bid qty at best = 500
     book.add_order(3, 'S', 1001000, 100); // ask qty at best = 100
@@ -283,8 +290,8 @@ TEST(OrderBookTest, ImbalanceMatchesHandCalculatedExpectation) {
 
 // --- OrderBook: empty book ---------------------------------------------------
 
-TEST(OrderBookTest, EmptyBookQueriesReturnNulloptNotGarbage) {
-    OrderBook book;
+TYPED_TEST(OrderBookTyped, EmptyBookQueriesReturnNulloptNotGarbage) {
+    OrderBookImpl<TypeParam> book;
     EXPECT_FALSE(book.best_bid().has_value());
     EXPECT_FALSE(book.best_ask().has_value());
     EXPECT_FALSE(book.spread().has_value());

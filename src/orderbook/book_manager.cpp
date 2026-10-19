@@ -1,11 +1,13 @@
 #include "orderbook/book_manager.h"
 
+#include <stdexcept>
 #include <type_traits>
 #include <variant>
 
 namespace mde {
 
-std::optional<uint16_t> BookManager::process(const ItchMessage& msg) {
+template <typename Policy>
+std::optional<uint16_t> BookManagerImpl<Policy>::process(const ItchMessage& msg) {
     return std::visit(
         [this](auto&& m) -> std::optional<uint16_t> {
             using T = std::decay_t<decltype(m)>;
@@ -15,7 +17,23 @@ std::optional<uint16_t> BookManager::process(const ItchMessage& msg) {
                 // stock_locate, never tickers.
                 return std::nullopt;
             } else {
-                OrderBook& book = books_[m.header.stock_locate]; // creates if new
+                auto it = books_.find(m.header.stock_locate);
+                if (it == books_.end()) {
+                    if constexpr (Policy::kPooled) {
+                        // Each pooled book preallocates ~3.4 MB (see performance_log.md).
+                        // The design assumes the 5-symbol ticker allowlist; fail loudly
+                        // instead of silently allocating GBs if it is ever disabled.
+                        constexpr size_t kMaxPooledBooks = 256;
+                        if (books_.size() >= kMaxPooledBooks) {
+                            throw std::length_error(
+                                "BookManager: pooled books exceed 256 (ticker allowlist disabled?)");
+                        }
+                        it = books_.try_emplace(m.header.stock_locate, pool_.get()).first;
+                    } else {
+                        it = books_.try_emplace(m.header.stock_locate).first;
+                    }
+                }
+                Book& book = it->second;
 
                 if constexpr (std::is_same_v<T, AddOrderMessage> || std::is_same_v<T, AddOrderMPIDMessage>) {
                     book.add_order(m.order_reference_number, m.buy_sell_indicator, m.price_raw, m.shares);
@@ -37,12 +55,16 @@ std::optional<uint16_t> BookManager::process(const ItchMessage& msg) {
         msg);
 }
 
-const OrderBook* BookManager::get_book(uint16_t stock_locate) const {
+template <typename Policy>
+const typename BookManagerImpl<Policy>::Book* BookManagerImpl<Policy>::get_book(uint16_t stock_locate) const {
     auto it = books_.find(stock_locate);
     if (it == books_.end()) {
         return nullptr;
     }
     return &it->second;
 }
+
+template class BookManagerImpl<StdPolicy>;
+template class BookManagerImpl<PoolPolicy>;
 
 } // namespace mde

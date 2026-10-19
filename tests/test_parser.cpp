@@ -5,6 +5,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <fstream>
+#include <type_traits>
 #include <string>
 #include <variant>
 #include <vector>
@@ -421,4 +423,147 @@ TEST(ItchParserTest, TargetTickersContainsExactlyTheFiveSettledSymbols) {
     EXPECT_EQ(tickers.count("GOOGL"), 1u);
     EXPECT_EQ(tickers.count("AMZN"), 1u);
     EXPECT_EQ(tickers.count("NVDA"), 1u);
+}
+
+// ---------------------------------------------------------------------------
+// Stage 10: MessageParser (stateful allowlist) must be a drop-in for
+// parse_buffer() on a single call, and must keep its allowlist across calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+std::string render_message(const ItchMessage& m) {
+    auto hdr = [](const MessageHeader& h) {
+        return std::string(1, h.message_type) + "/" + std::to_string(h.stock_locate) + "/" +
+               std::to_string(h.tracking_number) + "/" + std::to_string(h.timestamp_ns);
+    };
+    return std::visit(
+        [&](const auto& x) -> std::string {
+            using T = std::decay_t<decltype(x)>;
+            std::string s = hdr(x.header);
+            if constexpr (std::is_same_v<T, SystemEventMessage>) {
+                s += "|" + std::string(1, x.event_code);
+            } else if constexpr (std::is_same_v<T, StockDirectoryMessage>) {
+                s += "|" + std::string(x.stock, 8) + std::string(1, x.market_category) +
+                     std::string(1, x.financial_status_indicator) + std::to_string(x.round_lot_size) +
+                     std::string(1, x.round_lots_only) + std::string(1, x.issue_classification) +
+                     std::string(x.issue_sub_type, 2) + std::string(1, x.authenticity) +
+                     std::string(1, x.short_sale_threshold_indicator) + std::string(1, x.ipo_flag) +
+                     std::string(1, x.luld_reference_price_tier) + std::string(1, x.etp_flag) +
+                     std::to_string(x.etp_leverage_factor) + std::string(1, x.inverse_indicator);
+            } else if constexpr (std::is_same_v<T, AddOrderMessage>) {
+                s += "|" + std::to_string(x.order_reference_number) + std::string(1, x.buy_sell_indicator) +
+                     std::to_string(x.shares) + std::string(x.stock, 8) + std::to_string(x.price_raw);
+            } else if constexpr (std::is_same_v<T, AddOrderMPIDMessage>) {
+                s += "|" + std::to_string(x.order_reference_number) + std::string(1, x.buy_sell_indicator) +
+                     std::to_string(x.shares) + std::string(x.stock, 8) + std::to_string(x.price_raw) +
+                     std::string(x.attribution, 4);
+            } else if constexpr (std::is_same_v<T, OrderExecutedMessage>) {
+                s += "|" + std::to_string(x.order_reference_number) + "/" + std::to_string(x.executed_shares) + "/" +
+                     std::to_string(x.match_number);
+            } else if constexpr (std::is_same_v<T, OrderExecutedWithPriceMessage>) {
+                s += "|" + std::to_string(x.order_reference_number) + "/" + std::to_string(x.executed_shares) + "/" +
+                     std::to_string(x.match_number) + std::string(1, x.printable) + std::to_string(x.execution_price_raw);
+            } else if constexpr (std::is_same_v<T, OrderCancelMessage>) {
+                s += "|" + std::to_string(x.order_reference_number) + "/" + std::to_string(x.cancelled_shares);
+            } else if constexpr (std::is_same_v<T, OrderDeleteMessage>) {
+                s += "|" + std::to_string(x.order_reference_number);
+            } else if constexpr (std::is_same_v<T, OrderReplaceMessage>) {
+                s += "|" + std::to_string(x.original_order_reference_number) + "/" +
+                     std::to_string(x.new_order_reference_number) + "/" + std::to_string(x.shares) + "/" +
+                     std::to_string(x.price_raw);
+            }
+            return s;
+        },
+        m);
+}
+
+std::vector<std::string> collect_parse_buffer(const std::vector<uint8_t>& buf, bool* threw) {
+    std::vector<std::string> out;
+    *threw = false;
+    try {
+        parse_buffer(buf.data(), buf.size(), [&](const ItchMessage& m) { out.push_back(render_message(m)); });
+    } catch (const BufferUnderrunError&) {
+        *threw = true;
+    }
+    return out;
+}
+
+std::vector<std::string> collect_message_parser(const std::vector<uint8_t>& buf, bool* threw) {
+    std::vector<std::string> out;
+    *threw = false;
+    MessageParser p;
+    try {
+        p.parse(buf.data(), buf.size(), [&](const ItchMessage& m) { out.push_back(render_message(m)); });
+    } catch (const BufferUnderrunError&) {
+        *threw = true;
+    }
+    return out;
+}
+
+} // namespace
+
+TEST(MessageParserTest, SingleCallMatchesParseBufferOnTheRealSample) {
+#ifndef MDE_PROJECT_ROOT
+    GTEST_SKIP() << "MDE_PROJECT_ROOT not defined";
+#else
+    const std::string path = std::string(MDE_PROJECT_ROOT) + "/data/itch_sample_12302019_100mb.bin";
+    std::ifstream f(path, std::ios::binary | std::ios::ate);
+    if (!f) {
+        GTEST_SKIP() << "sample not present: " << path;
+    }
+    const std::streamsize size = f.tellg();
+    f.seekg(0);
+    std::vector<uint8_t> buf(static_cast<size_t>(size));
+    ASSERT_TRUE(static_cast<bool>(f.read(reinterpret_cast<char*>(buf.data()), size)));
+
+    bool threw_a = false, threw_b = false;
+    const auto a = collect_parse_buffer(buf, &threw_a);
+    const auto b = collect_message_parser(buf, &threw_b);
+    EXPECT_EQ(55748u, a.size());
+    EXPECT_EQ(a, b); // field-by-field identical, same order
+    EXPECT_EQ(threw_a, threw_b);
+    EXPECT_TRUE(threw_a); // the capture ends mid-frame
+#endif
+}
+
+TEST(MessageParserTest, AllowlistPersistsAcrossParseCalls) {
+    std::vector<uint8_t> chunk1;
+    push_be16(chunk1, 39);
+    push_u8(chunk1, 'R');
+    push_be16(chunk1, 9);  // locate
+    push_be16(chunk1, 0);  // tracking
+    for (int i = 0; i < 6; ++i) push_u8(chunk1, 0); // timestamp
+    const char stock[8] = {'A', 'A', 'P', 'L', ' ', ' ', ' ', ' '};
+    for (char c : stock) push_u8(chunk1, static_cast<uint8_t>(c));
+    for (int i = 0; i < 20; ++i) push_u8(chunk1, 'N'); // remaining 20 bytes of the 39
+
+    std::vector<uint8_t> chunk2; // an 'A' for locate 9 (36 bytes)
+    push_be16(chunk2, 36);
+    push_u8(chunk2, 'A');
+    push_be16(chunk2, 9);
+    push_be16(chunk2, 0);
+    for (int i = 0; i < 6; ++i) push_u8(chunk2, 0);
+    for (int i = 0; i < 8; ++i) push_u8(chunk2, 0); // order ref
+    push_u8(chunk2, 'B');
+    push_be32(chunk2, 100);
+    for (char c : stock) push_u8(chunk2, static_cast<uint8_t>(c));
+    push_be32(chunk2, 1500000);
+
+    int stateful = 0;
+    MessageParser p;
+    p.parse(chunk1.data(), chunk1.size(), [&](const ItchMessage&) { ++stateful; });
+    p.parse(chunk2.data(), chunk2.size(), [&](const ItchMessage&) { ++stateful; });
+    EXPECT_EQ(2, stateful); // the Add is retained because the allowlist survived
+    EXPECT_EQ(1u, p.allowed_locate_count());
+
+    int stateless = 0; // parse_buffer on chunk2 alone has no allowlist: drops it
+    parse_buffer(chunk2.data(), chunk2.size(), [&](const ItchMessage&) { ++stateless; });
+    EXPECT_EQ(0, stateless);
+
+    p.reset();
+    EXPECT_EQ(0u, p.allowed_locate_count());
+    int after_reset = 0;
+    p.parse(chunk2.data(), chunk2.size(), [&](const ItchMessage&) { ++after_reset; });
+    EXPECT_EQ(0, after_reset);
 }
