@@ -20,25 +20,16 @@ bool InMemoryRetransmitServer::request(const char session[kSessionSize], uint64_
         refused_.fetch_add(1, std::memory_order_relaxed);
         return false;
     }
+    // One downstream packet per request, as in MoldUDP64 v1.00: the stored
+    // packet that holds first_seq. The client requests the rest of the range.
     std::array<uint8_t, kMaxPacketSize> buf;
-    const uint64_t end = first_seq + count;
-    uint64_t seq = first_seq;
-    bool any = false;
-    while (seq < end) {
-        size_t len = 0;
-        if (!ring_.fetch(seq, buf.data(), len) || len < kMoldHeaderSize) {
-            break;
-        }
-        const MoldHeader h = decode_mold_header(buf.data());
-        response_.send(buf.data(), len);
-        packets_resent_.fetch_add(1, std::memory_order_relaxed);
-        any = true;
-        seq = h.sequence + h.count; // h.count >= 1 for stored data packets
-    }
-    if (!any) {
+    size_t len = 0;
+    if (!ring_.fetch(first_seq, buf.data(), len) || len < kMoldHeaderSize) {
         refused_.fetch_add(1, std::memory_order_relaxed);
         return false; // first_seq evicted (or never sent): cannot be served
     }
+    response_.send(buf.data(), len);
+    packets_resent_.fetch_add(1, std::memory_order_relaxed);
     return true;
 }
 

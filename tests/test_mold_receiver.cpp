@@ -295,6 +295,27 @@ TEST(MoldReceiverTest, OnlyOneRetransmitRequestIsInFlight) {
     EXPECT_EQ(2u, r.client.calls[1].count);
 }
 
+// MoldUDP64 v1.00 (Request Packet): a re-request server answers with one
+// downstream packet holding only the requested messages that fit, and the client
+// must request the rest itself.
+TEST(MoldReceiverTest, PartialRetransmitResponseIsFollowedByARequestForTheRest) {
+    Rx r(true);
+    r.feed(r_packet(kSess, 1, 1));
+    r.feed(r_packet(kSess, 10, 1)); // gap 2..9
+    ASSERT_EQ(1u, r.client.calls.size());
+    EXPECT_EQ(2u, r.client.calls[0].first);
+    EXPECT_EQ(8u, r.client.calls[0].count);
+    r.feed(r_packet(kSess, 2, 3)); // the response only covers 2..4
+    ASSERT_EQ(2u, r.client.calls.size());
+    EXPECT_EQ(5u, r.client.calls[1].first);
+    EXPECT_EQ(5u, r.client.calls[1].count);
+    EXPECT_TRUE(r.rx->retransmit_pending());
+    r.feed(r_packet(kSess, 5, 5)); // 5..9 closes the gap and 10 drains
+    EXPECT_EQ(r.expected_range(1, 10), r.out.locates);
+    EXPECT_FALSE(r.rx->retransmit_pending());
+    EXPECT_EQ(2u, r.client.calls.size());
+}
+
 // ---- heartbeat / end of session ----------------------------------------------
 
 TEST(MoldReceiverTest, HeartbeatsDoNotAdvanceTheSequence) {
@@ -356,30 +377,32 @@ TEST(MoldReceiverTest, EndOfSessionBehindTheDeliveredSequenceIsIgnored) {
 
 // ---- session change -----------------------------------------------------------
 
-TEST(MoldReceiverTest, SessionChangeResetsSequenceBufferAndAllowlist) {
-    Rx r;
+// A datagram from any other session halts. The receiver cannot reset the
+// consumer's books, and the MoldUDP64 v1.00 receiver example aborts on a session
+// mismatch. (A reset would let one stray datagram send the sequence back to 1,
+// and the real session's next datagram would then re-request and re-deliver
+// everything already delivered.)
+TEST(MoldReceiverTest, DatagramFromAnotherSessionHalts) {
+    Rx r(true);
     r.feed(r_packet("SESSION_A", 1, 3));
     r.feed(r_packet("SESSION_A", 6, 2)); // buffered (4,5 missing)
-    EXPECT_EQ(1u, r.rx->buffered_datagrams());
-    r.feed(r_packet("SESSION_B", 1, 2)); // new session restarts at 1
-    EXPECT_EQ(std::vector<uint16_t>({1, 2, 3, 1, 2}), r.out.locates);
-    EXPECT_EQ(3u, r.rx->expected_next_sequence());
-    EXPECT_EQ(0u, r.rx->buffered_datagrams());
-    EXPECT_EQ(1u, r.rx->stats().session_changes);
-    EXPECT_EQ(1u, r.rx->stats().session_reset_discarded_datagrams); // warned, not silent
-    EXPECT_EQ(0, std::memcmp(r.rx->session(), "SESSION_B ", kSessionSize));
+    try {
+        r.feed(r_packet("SESSION_B", 1, 2));
+        FAIL() << "expected GapError";
+    } catch (const GapError& e) {
+        EXPECT_EQ(GapReason::SessionChanged, e.reason());
+        EXPECT_EQ(4u, e.first_missing());
+    }
+    EXPECT_EQ(std::vector<uint16_t>({1, 2, 3}), r.out.locates); // nothing from session B
+    EXPECT_EQ(0, std::memcmp(r.rx->session(), "SESSION_A ", kSessionSize));
 }
 
-TEST(MoldReceiverTest, AllowlistIsClearedOnSessionChange) {
-    Rx r;
-    // Session A resolves locate 7 to AAPL; an Add for locate 7 is delivered.
-    r.feed(make_data_packet("SESSION_A", 1, {frame_R(7, "AAPL"), frame_A(7, 100, 'B', 10, "AAPL", 1000)}));
-    EXPECT_EQ(2u, r.out.locates.size());
-    // Session B: an Add for locate 7 BEFORE its Stock Directory must be filtered.
-    r.feed(make_data_packet("SESSION_B", 1, {frame_A(7, 101, 'B', 10, "AAPL", 1000)}));
-    EXPECT_EQ(2u, r.out.locates.size());
-    r.feed(make_data_packet("SESSION_B", 2, {frame_R(7, "AAPL"), frame_A(7, 102, 'B', 10, "AAPL", 1000)}));
-    EXPECT_EQ(4u, r.out.locates.size());
+TEST(MoldReceiverTest, ControlPacketFromAnotherSessionHalts) {
+    for (uint16_t count : {kHeartbeatCount, kEndOfSessionCount}) {
+        Rx r;
+        r.feed(r_packet("SESSION_A", 1, 2));
+        EXPECT_EQ(GapReason::SessionChanged, halt_reason(r, make_control_packet("SESSION_B", 3, count)));
+    }
 }
 
 // ---- framing validation / parse failure cap -------------------------------------
@@ -426,6 +449,28 @@ TEST(MoldReceiverTest, DuplicateCopyOfAFailedDatagramIsNotARepeatFailure) {
     EXPECT_NO_THROW(r2.feed(bad));
 }
 
+// A bad datagram behind a gap: the first request starts before it, and the
+// one-packet response to that request cannot carry it, so another corrupt copy
+// is not yet a failed retransmit. It becomes one only after a request that
+// starts inside the bad datagram.
+TEST(MoldReceiverTest, BadDatagramBehindAGapCountsAsRepeatedOnlyAfterItWasRequested) {
+    Rx r(true);
+    r.feed(r_packet(kSess, 1, 1));
+    auto bad = r_packet(kSess, 4, 2);
+    corrupt_length(bad, 0, 7);
+    r.feed(bad); // request [2, 6) starts before the bad datagram
+    ASSERT_EQ(1u, r.client.calls.size());
+    EXPECT_EQ(2u, r.client.calls[0].first);
+    EXPECT_EQ(4u, r.client.calls[0].count);
+    EXPECT_NO_THROW(r.feed(bad));  // adjacent corrupt duplicate
+    r.feed(r_packet(kSess, 2, 2)); // the response covers 2..3 only
+    ASSERT_EQ(2u, r.client.calls.size());
+    EXPECT_EQ(4u, r.client.calls[1].first); // the bad datagram, still known after progress
+    EXPECT_EQ(1u, r.client.calls[1].count); // only its sequence is trusted, not its count
+    EXPECT_EQ(GapReason::ParseFailureRepeated, halt_reason(r, bad));
+    EXPECT_EQ(r.expected_range(1, 3), r.out.locates);
+}
+
 TEST(MoldReceiverTest, FramesWhoseLengthDoesNotMatchTheirTypeAreRejected) {
     Rx r;
     auto pkt = r_packet(kSess, 1, 2);
@@ -445,6 +490,21 @@ TEST(MoldReceiverTest, CountMismatchAndTrailingBytesAreRejected) {
     r.feed(pkt2);
     EXPECT_TRUE(r.out.locates.empty());
     EXPECT_EQ(2u, r.rx->stats().parse_failures);
+}
+
+// MoldUDP64 v1.00 (Message Block): Message Data "can be zero length". Such a
+// block delivers nothing but still takes a sequence number, also when it is
+// skipped as part of a partial overlap.
+TEST(MoldReceiverTest, ZeroLengthMessageBlockTakesASequenceNumber) {
+    Rx r;
+    const std::vector<uint8_t> empty_block = {0x00, 0x00};
+    r.feed(make_data_packet(kSess, 1, {frame_R(1), empty_block, frame_R(3)}));
+    EXPECT_EQ(std::vector<uint16_t>({1, 3}), r.out.locates);
+    EXPECT_EQ(4u, r.rx->expected_next_sequence());
+    r.feed(make_data_packet(kSess, 2, {empty_block, frame_R(3), frame_R(4)})); // overlap: 2,3 skipped
+    EXPECT_EQ(std::vector<uint16_t>({1, 3, 4}), r.out.locates);
+    EXPECT_EQ(5u, r.rx->expected_next_sequence());
+    EXPECT_EQ(0u, r.rx->stats().parse_failures);
 }
 
 TEST(MoldReceiverTest, SequenceZeroAndOverflowAreMalformed) {

@@ -301,8 +301,10 @@ TEST(FeedMatrixTest, T14c_RingEvictionBeforeRetransmitHaltsExplicitly) {
     EXPECT_GT(r.ring_evicted, 0u);
 }
 
-// 15. Session change mid-stream: state reset, the second session is received fresh.
-TEST(FeedMatrixTest, T15_SessionChangeResetsAndDeliversTheSecondSessionFresh) {
+// 15. Session change mid-stream (session A never sends end-of-session): every
+// session-A message is delivered, then the first session-B datagram halts the
+// receiver before anything from B reaches the books.
+TEST(FeedMatrixTest, T15_SessionChangeMidStreamHaltsAfterTheFirstSession) {
     REQUIRE_SAMPLE();
     const auto& s = compact();
     const size_t half = frame_prefix(s, s.size() / 2);
@@ -321,19 +323,15 @@ TEST(FeedMatrixTest, T15_SessionChangeResetsAndDeliversTheSecondSessionFresh) {
 
     MoldReceiverStats st;
     const MessageSource src = make_mold_source(ch, nullptr, {}, &st);
-    const PipelineResult got = run_single_threaded(src);
-
-    // Baseline: two independent parse calls (a fresh allowlist each), as the
-    // receiver does on a session change.
-    const MessageSource baseline_src = [&](const ItchMessageCallback& cbk) {
-        parse_buffer(s.data(), half, cbk);
-        parse_buffer(s.data() + half, s.size() - half, cbk);
-    };
-    const PipelineResult baseline = run_single_threaded(baseline_src);
-    EXPECT_EQ(1u, st.session_changes);
-    EXPECT_EQ("", compare_books(baseline.books, got.books));
-    EXPECT_EQ(baseline.stats.messages, got.stats.messages);
-    EXPECT_GT(got.stats.messages, 0u);
+    try {
+        run_single_threaded(src);
+        FAIL() << "expected GapError";
+    } catch (const GapError& e) {
+        EXPECT_EQ(GapReason::SessionChanged, e.reason()) << e.what();
+        EXPECT_EQ(a.messages_sent() + 1, e.first_missing());
+    }
+    EXPECT_GT(a.messages_sent(), 0u);
+    EXPECT_EQ(a.messages_sent(), st.messages_delivered); // all of A, none of B
 }
 
 TEST(FeedMatrixTest, OracleDetectsASingleDroppedMessage) {

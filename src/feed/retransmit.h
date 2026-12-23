@@ -20,11 +20,13 @@ public:
     virtual bool request(const char session[kSessionSize], uint64_t first_seq, uint16_t count) = 0;
 };
 
-// Serves requests from the sender's PacketRing by sending the stored
-// datagrams to `response_channel`. Called on the receiver thread; the ring is
+// Serves requests from the sender's PacketRing by sending a stored datagram to
+// `response_channel`. Called on the receiver thread; the ring is
 // mutex-protected against the concurrently storing sender thread.
-// Whole stored datagrams are returned (they may extend past the requested
-// range at either end; the receiver's overlap handling copes).
+// One packet per request, as in MoldUDP64 v1.00: the stored datagram that holds
+// first_seq. It goes out as originally packed, so it may begin before first_seq
+// (the receiver skips the overlap); the spec's server returns the requested
+// messages from first_seq on. Either way the receiver asks again for the rest.
 class InMemoryRetransmitServer : public RetransmitClient {
 public:
     // `session` (optional): if given, requests carrying a different session

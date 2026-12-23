@@ -1,26 +1,32 @@
 #pragma once
 
-// MoldUDP64-format wire constants and encode/decode helpers (Stage 10).
+// MoldUDP64 wire constants and encode/decode helpers (Stage 10).
 //
-// This is a MoldUDP64-FORMAT feed handler, not a compliance claim: the field
-// layout follows public descriptions of NASDAQ's MoldUDP64 v1.00 but was not
-// checked against the primary document.
+// Checked against NASDAQ's "MoldUDP64 Protocol Specification" V 1.00
+// (nasdaqtrader.com, revision table ending 8/2/24): the layouts below match it.
+// This is still not a complete MoldUDP64 client (no multicast join, no UDP
+// request channel, no late join): see docs/performance_log.md, Stage 10.
 //
-// Downstream packet: 20-byte header + `count` message blocks.
-//   offset 0  : session  (10 bytes ASCII, space padded)
-//   offset 10 : sequence (uint64 big-endian) -- sequence of the FIRST message
-//   offset 18 : count    (uint16 big-endian)
-//   each block: uint16 big-endian length + that many bytes (an ITCH 5.0 body)
+// All number fields are big-endian. Downstream packet: 20-byte header +
+// `count` message blocks.
+//   offset 0  : session  (10 bytes alphanumeric; this code space-pads it, the
+//               spec does not specify padding)
+//   offset 10 : sequence (uint64) -- sequence of the FIRST message; later
+//               messages in the packet are numbered implicitly
+//   offset 18 : count    (uint16)
+//   each block: uint16 length (not counting itself) + that many bytes (an ITCH
+//               5.0 body here; the spec allows zero-length message data)
 // count == 0      : heartbeat (no payload)
 // count == 0xFFFF : end of session (no payload)
+// The sequence field of a heartbeat and of an end-of-session packet carries the
+// next expected sequence number (spec: "Heartbeats" / "End of Session"), which
+// is what lets the receiver detect tail loss.
+//
+// Request packet: the same 20-byte layout (session, first requested sequence,
+// requested MESSAGE count). The response is one downstream packet with the
+// requested messages that fit; the client asks again for the rest.
 //
 // Decoding uses decode_be_u16 / decode_be_u64 from parser/binary_reader.h.
-//
-// Convention used by THIS sender/receiver pair (an assumption, not verified
-// against the spec): the sequence field of a heartbeat and of an end-of-session
-// packet carries the sequence number of the NEXT message to be sent. That lets
-// the receiver detect tail loss (messages lost after which no data packet
-// follows). A peer that puts something else there is not supported.
 
 #include "parser/binary_reader.h"
 
@@ -71,8 +77,8 @@ inline MoldHeader decode_mold_header(const uint8_t* in) {
     return h;
 }
 
-// Retransmit request packet: same 20-byte layout (session, first requested
-// sequence, requested message count).
+// Retransmit request packet (layout above). Encoded and tested; the retransmit
+// client in this project is in-memory, so nothing sends it over UDP yet.
 inline constexpr size_t kRequestPacketSize = kMoldHeaderSize;
 inline void encode_request_packet(uint8_t* out, const char session[kSessionSize], uint64_t first_seq,
                                   uint16_t count) {

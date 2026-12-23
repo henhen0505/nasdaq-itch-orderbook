@@ -209,7 +209,9 @@ TEST(MoldSenderTest, RealSamplePrefixReassemblesByteForByte) {
 
 // ---- InMemoryRetransmitServer ---------------------------------------------
 
-TEST(RetransmitServerTest, ServesWholeStoredPacketsCoveringTheRange) {
+// MoldUDP64 v1.00 (Request Packet): the response to a request is one downstream
+// packet; the client asks again for whatever did not fit.
+TEST(RetransmitServerTest, ServesOneStoredPacketPerRequest) {
     std::vector<std::vector<uint8_t>> frames;
     for (uint16_t i = 1; i <= 30; ++i) frames.push_back(frame_R(i));
     const auto stream = concat(frames);
@@ -222,13 +224,14 @@ TEST(RetransmitServerTest, ServesWholeStoredPacketsCoveringTheRange) {
     char session[kSessionSize];
     make_session(session, "RTX");
     InMemoryRetransmitServer server(ring, response, session);
-    ASSERT_TRUE(server.request(session, 8, 10)); // 8..17 -> packets [6-10] [11-15] [16-20]
-    ASSERT_EQ(3u, response.sent.size());
+    ASSERT_TRUE(server.request(session, 8, 10)); // 8..17 -> only the stored packet holding 8: [6-10]
+    ASSERT_EQ(1u, response.sent.size());
     EXPECT_EQ(6u, decode_mold_header(response.sent[0].data()).sequence);
-    EXPECT_EQ(11u, decode_mold_header(response.sent[1].data()).sequence);
-    EXPECT_EQ(16u, decode_mold_header(response.sent[2].data()).sequence);
     EXPECT_EQ(first.sent[1], response.sent[0]);
-    EXPECT_EQ(3u, server.packets_resent());
+    ASSERT_TRUE(server.request(session, 11, 7)); // the client asks for the rest: [11-15]
+    ASSERT_EQ(2u, response.sent.size());
+    EXPECT_EQ(11u, decode_mold_header(response.sent[1].data()).sequence);
+    EXPECT_EQ(2u, server.packets_resent());
 }
 
 TEST(RetransmitServerTest, RefusesEvictedWrongSessionAndZeroCount) {

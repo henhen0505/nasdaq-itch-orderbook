@@ -126,7 +126,20 @@ struct Run {
 
 enum class Mode { PrefilledSequential, ThreadedBounded };
 
-Run run_once(const std::vector<uint8_t>& stream, size_t bytes, double loss, uint64_t seed, Mode mode, const Digest& want) {
+struct Options {
+    int runs_a = 7;
+    int runs_b = 3;
+    // Interleaved: each round runs every loss level once (0%, 1%, ... 20%, then
+    // the next round), so slow drift over the sweep (thermal, background load)
+    // spreads across all levels instead of landing on the last ones.
+    bool interleaved = true;
+    // Attach the retransmit server at 0% loss too (by default it is attached
+    // only when loss > 0, so the 0% row has no retransmit client).
+    bool client_at_zero = false;
+};
+
+Run run_once(const std::vector<uint8_t>& stream, size_t bytes, double loss, uint64_t seed, Mode mode, const Digest& want,
+             bool client_at_zero) {
     Run r;
     FaultyChannel::Config fc;
     fc.seed = seed;
@@ -158,7 +171,8 @@ Run run_once(const std::vector<uint8_t>& stream, size_t bytes, double loss, uint
     }
 
     MoldReceiverStats st;
-    auto source = make_mold_source(channel, loss > 0.0 ? static_cast<RetransmitClient*>(&server) : nullptr, rc, &st);
+    const bool attach = loss > 0.0 || client_at_zero;
+    auto source = make_mold_source(channel, attach ? static_cast<RetransmitClient*>(&server) : nullptr, rc, &st);
 
     std::thread sender_thread;
     const auto t0 = std::chrono::steady_clock::now();
@@ -189,59 +203,105 @@ Run run_once(const std::vector<uint8_t>& stream, size_t bytes, double loss, uint
     return r;
 }
 
-void sweep(const char* name, const std::vector<uint8_t>& stream, size_t bytes, Mode mode, int runs) {
+struct LevelResult {
+    std::vector<double> secs;
+    bool all_ok = true;
+    bool any_halt = false;
+    double requests = 0, resent = 0, dgrams = 0, peak = 0;
+    uint64_t sender_messages = 0;
+};
+
+void sweep(const char* name, const std::vector<uint8_t>& stream, size_t bytes, Mode mode, int runs, const Options& opt) {
+    const double levels[] = {0.0, 0.01, 0.05, 0.10, 0.20};
+    constexpr size_t kLevels = sizeof(levels) / sizeof(levels[0]);
     const Digest want = baseline_digest(stream.data(), bytes);
     std::cout << "\n=== " << name << ": " << bytes << " bytes, " << want.count << " retained messages (baseline), " << runs
-              << " runs/config ===\n";
+              << " runs/config, " << (opt.interleaved ? "interleaved" : "sequential") << " order"
+              << (opt.client_at_zero ? ", retransmit client attached at 0%" : "") << " ===\n";
+
+    LevelResult res[kLevels];
+    auto one = [&](size_t li, int i) {
+        Run r = run_once(stream, bytes, levels[li], 100 + static_cast<uint64_t>(i), mode, want, opt.client_at_zero);
+        LevelResult& lr = res[li];
+        lr.all_ok &= r.ok;
+        lr.any_halt |= r.halted;
+        if (r.ok) {
+            lr.secs.push_back(r.seconds);
+            lr.requests += static_cast<double>(r.rx.retransmit_requests);
+            lr.resent += static_cast<double>(r.resent);
+            lr.dgrams += static_cast<double>(r.rx.datagrams);
+            lr.peak = std::max(lr.peak, static_cast<double>(r.rx.buffered_peak));
+            lr.sender_messages = r.sender_messages;
+        }
+    };
+    if (opt.interleaved) {
+        for (int i = 0; i < runs; ++i) {
+            for (size_t li = 0; li < kLevels; ++li) one(li, i);
+        }
+    } else {
+        for (size_t li = 0; li < kLevels; ++li) {
+            for (int i = 0; i < runs; ++i) one(li, i);
+        }
+    }
+
     std::printf("%-6s %9s %9s %12s %12s %10s %9s %9s %9s %s\n", "loss", "mean_s", "sd_s", "retained/s", "frames/s",
                 "dgrams_rx", "requests", "resent", "buf_peak", "status");
-    for (double loss : {0.0, 0.01, 0.05, 0.10, 0.20}) {
-        std::vector<double> secs;
-        Run last;
-        bool all_ok = true;
-        bool any_halt = false;
-        double requests = 0, resent = 0, dgrams = 0, peak = 0;
-        for (int i = 0; i < runs; ++i) {
-            Run r = run_once(stream, bytes, loss, 100 + static_cast<uint64_t>(i), mode, want);
-            all_ok &= r.ok;
-            any_halt |= r.halted;
-            if (r.ok) {
-                secs.push_back(r.seconds);
-                requests += static_cast<double>(r.rx.retransmit_requests);
-                resent += static_cast<double>(r.resent);
-                dgrams += static_cast<double>(r.rx.datagrams);
-                peak = std::max(peak, static_cast<double>(r.rx.buffered_peak));
-                last = r;
-            }
-        }
-        if (secs.empty()) {
+    for (size_t li = 0; li < kLevels; ++li) {
+        const LevelResult& lr = res[li];
+        const double loss = levels[li];
+        if (lr.secs.empty()) {
             std::printf("%-5.0f%% %9s %9s %12s %12s %10s %9s %9s %9s %s\n", loss * 100, "-", "-", "-", "-", "-", "-", "-",
-                        "-", any_halt ? "HALTED/FAILED (no timing)" : "FAILED");
+                        "-", lr.any_halt ? "HALTED/FAILED (no timing)" : "FAILED");
             continue;
         }
-        const double m = bench::mean(secs);
-        const double sd = bench::sample_stddev(secs, m);
-        const double n = static_cast<double>(secs.size());
+        const double m = bench::mean(lr.secs);
+        const double sd = bench::sample_stddev(lr.secs, m);
+        const double n = static_cast<double>(lr.secs.size());
         std::printf("%-5.0f%% %9.4f %9.4f %12.0f %12.0f %10.0f %9.1f %9.1f %9.0f %s\n", loss * 100, m, sd,
-                    static_cast<double>(want.count) / m, static_cast<double>(last.sender_messages) / m, dgrams / n,
-                    requests / n, resent / n, peak, all_ok ? "ok" : "SOME RUNS FAILED/HALTED");
+                    static_cast<double>(want.count) / m, static_cast<double>(lr.sender_messages) / m, lr.dgrams / n,
+                    lr.requests / n, lr.resent / n, lr.peak, lr.all_ok ? "ok" : "SOME RUNS FAILED/HALTED");
     }
+}
+
+int parse_positive(const char* flag, const char* value) {
+    const int n = std::atoi(value);
+    if (n <= 0) {
+        std::cerr << flag << " needs a positive integer\n";
+        std::exit(2);
+    }
+    return n;
 }
 
 } // namespace
 
+// Usage: bench_feed [--compact-only] [--sequential] [--client-at-zero] [--runs-a N] [--runs-b N]
 int main(int argc, char** argv) {
     bool only_compact = false;
+    Options opt;
     for (int i = 1; i < argc; ++i) {
-        if (std::string(argv[i]) == "--compact-only") only_compact = true;
+        const std::string a = argv[i];
+        if (a == "--compact-only") {
+            only_compact = true;
+        } else if (a == "--sequential") {
+            opt.interleaved = false;
+        } else if (a == "--client-at-zero") {
+            opt.client_at_zero = true;
+        } else if ((a == "--runs-a" || a == "--runs-b") && i + 1 < argc) {
+            (a == "--runs-a" ? opt.runs_a : opt.runs_b) = parse_positive(argv[i], argv[i + 1]);
+            ++i;
+        } else {
+            std::cerr << "unknown argument: " << a << "\n";
+            return 2;
+        }
     }
     const std::vector<uint8_t> full = load_sample();
     const std::vector<uint8_t> compact = make_compact(full);
 
-    sweep("A. compact stream, channel pre-filled, receiver-only timing", compact, compact.size(), Mode::PrefilledSequential, 7);
+    sweep("A. compact stream, channel pre-filled, receiver-only timing", compact, compact.size(), Mode::PrefilledSequential,
+          opt.runs_a, opt);
     if (!only_compact) {
         sweep("B. full 274 MB sample, sender thread + receiver, sender included in timing", full, full.size(),
-              Mode::ThreadedBounded, 3);
+              Mode::ThreadedBounded, opt.runs_b, opt);
     }
     return 0;
 }

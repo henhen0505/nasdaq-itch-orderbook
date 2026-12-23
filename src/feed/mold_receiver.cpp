@@ -59,6 +59,7 @@ const char* to_string(GapReason r) {
         case GapReason::ParseFailure: return "parse-failure";
         case GapReason::TransportClosed: return "transport-closed";
         case GapReason::IdleTimeout: return "idle-timeout";
+        case GapReason::SessionChanged: return "session-changed";
     }
     return "unknown";
 }
@@ -119,7 +120,7 @@ void MoldReceiver::on_tick() {
         stats_.max_stall_ticks = stall_;
     }
     if (stall_ > cfg_.gap_timeout_ticks) {
-        const uint64_t end = buffered_count_ > 0 ? slots_[order_[0]].first_seq : tail_hint_;
+        const uint64_t end = buffered_count_ > 0 ? slots_[order_[0]].first_seq : known_end();
         throw GapError(client_ != nullptr ? GapReason::RetransmitTimeout : GapReason::GapTimeoutNoRetransmit,
                        expected_next_, end, "no progress for " + std::to_string(stall_) + " ticks");
     }
@@ -139,7 +140,11 @@ MoldReceiver::Status MoldReceiver::on_datagram(const uint8_t* d, size_t n, const
     if (!session_set_) {
         start_session(h.session);
     } else if (std::memcmp(h.session, session_, kSessionSize) != 0) {
-        reset_for_new_session(h.session);
+        // The consumer's books belong to the current session and cannot be reset
+        // from here, so any other session (a new one or a stray datagram) halts.
+        throw GapError(GapReason::SessionChanged, expected_next_, 0,
+                       "datagram for session '" + std::string(h.session, kSessionSize) + "' while receiving '" +
+                           std::string(session_, kSessionSize) + "'");
     }
 
     if (h.count == kHeartbeatCount) {
@@ -159,25 +164,6 @@ void MoldReceiver::start_session(const char session[kSessionSize]) {
     std::memcpy(session_, session, kSessionSize);
     session_set_ = true;
     expected_next_ = 1;
-}
-
-void MoldReceiver::reset_for_new_session(const char session[kSessionSize]) {
-    ++stats_.session_changes;
-    stats_.session_reset_discarded_datagrams += buffered_count_;
-    free_count_ = cfg_.max_buffered_datagrams;
-    for (uint32_t i = 0; i < cfg_.max_buffered_datagrams; ++i) {
-        free_[i] = static_cast<uint16_t>(cfg_.max_buffered_datagrams - 1 - i);
-    }
-    buffered_count_ = 0;
-    parser_.reset();
-    pending_ = false;
-    pending_to_ = 0;
-    eos_seen_ = false;
-    eos_seq_ = 0;
-    tail_hint_ = 0;
-    stall_ = 0;
-    fail_valid_ = false;
-    start_session(session);
 }
 
 void MoldReceiver::handle_end_of_session(uint64_t seq) {
@@ -365,40 +351,40 @@ void MoldReceiver::on_parse_failure(uint64_t seq, uint16_t count) {
     }
     fail_valid_ = true;
     fail_seq_ = seq;
+    fail_end_ = seq + count;
     fail_requested_ = false;
-    if (client_ != nullptr) {
-        if (pending_ && expected_next_ >= pending_to_) {
-            pending_ = false;
-        }
-        if (!pending_) {
-            // Request from the first undelivered message through the end of the
-            // bad datagram, so the request starts at expected_next_ (a request
-            // that starts later could never complete while a gap precedes it).
-            request_range(expected_next_, std::max<uint64_t>(seq + count, expected_next_ + 1));
-            fail_requested_ = true;
-        }
+    if (client_ != nullptr && !request_in_flight()) {
+        // Request from the first undelivered message through the end of the bad
+        // datagram, so the request starts at expected_next_ (a request that
+        // starts later could never complete while a gap precedes it).
+        // request_range() marks the bad datagram as requested only if this
+        // request starts inside it.
+        request_range(expected_next_, std::max<uint64_t>(fail_end_, expected_next_ + 1));
     }
+}
+
+// A request is settled as soon as any of it has arrived. A MoldUDP64 server
+// answers a request with one packet, holding only the requested messages that
+// fit, so partial progress means the rest has to be requested again. Each
+// sequence advance settles at most one request, so this cannot storm.
+bool MoldReceiver::request_in_flight() {
+    if (pending_ && expected_next_ > pending_from_) {
+        pending_ = false;
+    }
+    return pending_;
 }
 
 void MoldReceiver::maybe_request() {
     if (client_ == nullptr) {
         return;
     }
-    if (pending_ && expected_next_ >= pending_to_) {
-        pending_ = false;
-    }
-    if (pending_) {
+    if (request_in_flight()) {
         return; // one request in flight at a time
     }
-    uint64_t to;
-    if (buffered_count_ > 0) {
-        to = slots_[order_[0]].first_seq;
-    } else if (tail_hint_ > expected_next_) {
-        to = tail_hint_;
-    } else {
-        return;
+    const uint64_t to = buffered_count_ > 0 ? slots_[order_[0]].first_seq : known_end();
+    if (to > expected_next_) {
+        request_range(expected_next_, to);
     }
-    request_range(expected_next_, to);
 }
 
 void MoldReceiver::request_range(uint64_t from, uint64_t to) {
@@ -409,8 +395,13 @@ void MoldReceiver::request_range(uint64_t from, uint64_t to) {
                        "retransmit client refused (range evicted or unavailable)");
     }
     pending_ = true;
-    pending_to_ = from + count;
+    pending_from_ = from;
     stall_ = 0;
+    // The response is one packet starting at `from`, so it can only carry the
+    // datagram that failed validation if `from` lies inside that datagram.
+    if (fail_valid_ && from >= fail_seq_ && from < fail_end_) {
+        fail_requested_ = true;
+    }
 }
 
 std::function<void(const ItchMessageCallback&)> make_mold_source(DatagramTransport& transport,

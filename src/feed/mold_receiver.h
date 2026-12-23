@@ -5,6 +5,7 @@
 #include "feed/retransmit.h"
 #include "parser/itch_parser.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -16,9 +17,11 @@
 
 namespace mde::feed {
 
-// Why the receiver halted. The receiver NEVER skips a missing message: a
-// skipped Add Order would leave later Executes/Deletes unresolved and
+// Why the receiver halted. The receiver never skips a missing message it can
+// detect: a skipped Add Order would leave later Executes/Deletes unresolved and
 // silently corrupt the order book, so every unrecoverable condition throws.
+// Header fields (session, sequence, count) are trusted; a corrupted sequence
+// with valid framing is not detected.
 enum class GapReason {
     OutOfWindow,            // datagram further ahead than max_reorder_messages
     BufferFull,             // reorder buffer has no free slot for an out-of-order datagram
@@ -30,6 +33,7 @@ enum class GapReason {
     ParseFailure,           // parser threw on a datagram that had passed validation (cannot be undone)
     TransportClosed,        // transport closed/errored before end-of-session
     IdleTimeout,            // nothing received for idle_timeout_ticks consecutive recv timeouts
+    SessionChanged,         // a datagram carried a different session than the one being received
 };
 
 const char* to_string(GapReason r);
@@ -78,8 +82,6 @@ struct MoldReceiverStats {
     uint64_t parse_failures = 0;      // framing validation failures
     uint64_t retransmit_requests = 0;
     uint64_t messages_delivered = 0;  // message blocks (frames) handed to the parser
-    uint64_t session_changes = 0;
-    uint64_t session_reset_discarded_datagrams = 0; // buffered datagrams lost to a session reset
     uint64_t ticks = 0;
     uint64_t idle_ticks = 0;
     uint64_t max_stall_ticks = 0;
@@ -125,20 +127,25 @@ private:
         uint8_t data[kMaxPacketSize];
     };
 
-    bool gap_exists() const { return buffered_count_ > 0 || tail_hint_ > expected_next_; }
+    // One past the highest sequence known to exist when nothing is buffered: the
+    // heartbeat / end-of-session hint, or the first sequence of a datagram that
+    // failed validation (its count is not trusted; a request starting there
+    // returns the whole stored datagram).
+    uint64_t known_end() const { return std::max(tail_hint_, fail_valid_ ? fail_seq_ + 1 : 0); }
+    bool gap_exists() const { return buffered_count_ > 0 || known_end() > expected_next_; }
     bool eos_complete() const { return eos_seen_ && buffered_count_ == 0 && expected_next_ == eos_seq_; }
 
     Status handle_data(const MoldHeader& h, const uint8_t* d, size_t n, const ItchMessageCallback& cb);
     void handle_end_of_session(uint64_t seq);
     Status finish();
     void start_session(const char session[kSessionSize]);
-    void reset_for_new_session(const char session[kSessionSize]);
     bool validate_framing(const uint8_t* payload, size_t len, uint16_t count) const;
     bool deliver(const uint8_t* payload, size_t len, uint16_t count, uint64_t skip, const ItchMessageCallback& cb);
     void advance_to(uint64_t next);
     void drain(const ItchMessageCallback& cb);
     void buffer(const MoldHeader& h, const uint8_t* d, size_t n);
     void on_parse_failure(uint64_t seq, uint16_t count);
+    bool request_in_flight();
     void maybe_request();
     void request_range(uint64_t from, uint64_t to);
 
@@ -162,12 +169,13 @@ private:
     size_t free_count_ = 0;
 
     bool pending_ = false;
-    uint64_t pending_to_ = 0;
+    uint64_t pending_from_ = 0; // first sequence of the request in flight
     uint64_t stall_ = 0;
     uint64_t idle_ = 0;
 
     bool fail_valid_ = false;
-    uint64_t fail_seq_ = 0;
+    uint64_t fail_seq_ = 0;  // first sequence of the last datagram that failed validation
+    uint64_t fail_end_ = 0;  // one past its last sequence
     bool fail_requested_ = false;
 
     std::vector<uint8_t> recv_buf_;
