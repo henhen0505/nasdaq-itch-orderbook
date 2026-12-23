@@ -7,6 +7,7 @@
 #include <functional>
 #include <string>
 #include <unordered_set>
+#include <utility>
 
 namespace mde {
 
@@ -41,8 +42,23 @@ void parse_buffer(const uint8_t* data, size_t size, const ItchMessageCallback& c
 // (the MoldUDP64 receiver) needs: Stock Directory ('R') messages in early
 // packets resolve locates that later packets' messages are filtered by.
 // parse_buffer(d, n, cb) is exactly `MessageParser p; p.parse(d, n, cb);`.
+//
+// The retained set is chosen at construction: the default is target_tickers();
+// the other forms take an explicit ticker set or admit every symbol. Tickers
+// are compared after trim_itch_text, i.e. without ITCH's space padding.
 class MessageParser {
 public:
+    MessageParser() : tickers_(target_tickers()) {}
+    explicit MessageParser(std::unordered_set<std::string> tickers) : tickers_(std::move(tickers)) {}
+
+    // Retains every known-type frame ('S' included) with no stock_locate
+    // lookup, so the result does not depend on where 'R' messages sit.
+    static MessageParser all_symbols() {
+        MessageParser p(std::unordered_set<std::string>{});
+        p.all_symbols_ = true;
+        return p;
+    }
+
     // Each call must be handed whole frames (2-byte length + body); a frame
     // split across calls is a BufferUnderrunError, same as in parse_buffer().
     // If a call throws, messages parsed earlier in that same call have
@@ -55,6 +71,8 @@ public:
     size_t allowed_locate_count() const { return allowed_locates_.size(); }
 
 private:
+    std::unordered_set<std::string> tickers_;
+    bool all_symbols_ = false;
     std::unordered_set<uint16_t> allowed_locates_;
 };
 

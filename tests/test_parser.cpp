@@ -4,9 +4,12 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <type_traits>
+#include <unordered_set>
+#include <utility>
 #include <string>
 #include <variant>
 #include <vector>
@@ -566,4 +569,98 @@ TEST(MessageParserTest, AllowlistPersistsAcrossParseCalls) {
     int after_reset = 0;
     p.parse(chunk2.data(), chunk2.size(), [&](const ItchMessage&) { ++after_reset; });
     EXPECT_EQ(0, after_reset);
+}
+
+// ---------------------------------------------------------------------------
+// Configurable filter: explicit ticker set, or all symbols.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// R + A + D for each locate (padded tickers), plus an unrelated 'S' (locate 0)
+// and an unknown-type frame.
+std::vector<uint8_t> make_three_symbol_stream() {
+    std::vector<uint8_t> s;
+    append_frame(s, make_system_event(0, 'O'));
+    append_frame(s, make_add_order(3, 1, 'B', 100, "ZZZZ", 1000000)); // before its 'R'
+    const std::pair<uint16_t, const char*> syms[] = {{1, "AAPL"}, {2, "IBM"}, {3, "ZZZZ"}};
+    for (const auto& [loc, tk] : syms) {
+        append_frame(s, make_stock_directory(loc, tk));
+    }
+    for (const auto& [loc, tk] : syms) {
+        append_frame(s, make_add_order(loc, 10 + loc, 'B', 100, tk, 1000000));
+        append_frame(s, make_order_delete(loc, 10 + loc));
+    }
+    std::vector<uint8_t> unknown = make_header('Q', 1, 0, 0);
+    append_frame(s, unknown);
+    return s;
+}
+
+std::vector<char> retained_types(MessageParser& p, const std::vector<uint8_t>& s, std::vector<uint16_t>* locs = nullptr) {
+    std::vector<char> types;
+    p.parse(s.data(), s.size(), [&](const ItchMessage& m) {
+        std::visit(
+            [&](const auto& x) {
+                types.push_back(x.header.message_type);
+                if (locs != nullptr) {
+                    locs->push_back(x.header.stock_locate);
+                }
+            },
+            m);
+    });
+    return types;
+}
+
+} // namespace
+
+TEST(MessageParserFilterTest, ExplicitSetAdmitsExactlyItsLocates) {
+    const auto stream = make_three_symbol_stream();
+    MessageParser p(std::unordered_set<std::string>{"IBM", "ZZZZ"});
+    std::vector<uint16_t> locs;
+    const auto types = retained_types(p, stream, &locs);
+    // 3 R, then A+D for locates 2 and 3 only. The A that precedes ZZZZ's 'R' is dropped.
+    EXPECT_EQ(3 + 4, types.size());
+    EXPECT_EQ(2u, p.allowed_locate_count());
+    for (size_t i = 3; i < locs.size(); ++i) {
+        EXPECT_NE(1, locs[i]);
+    }
+    EXPECT_EQ(0, std::count(types.begin(), types.end(), 'S'));
+}
+
+TEST(MessageParserFilterTest, AllSymbolsAdmitsEveryKnownTypeFrame) {
+    const auto stream = make_three_symbol_stream();
+    MessageParser p = MessageParser::all_symbols();
+    const auto types = retained_types(p, stream);
+    // S, the early A, 3 R, 3 A, 3 D; the unknown-type frame is skipped.
+    EXPECT_EQ(1 + 1 + 3 + 3 + 3, types.size());
+    EXPECT_EQ(1, std::count(types.begin(), types.end(), 'S'));
+    EXPECT_EQ(0u, p.allowed_locate_count()); // no locate lookup in this mode
+}
+
+TEST(MessageParserFilterTest, EmptySetAdmitsOnlyStockDirectory) {
+    const auto stream = make_three_symbol_stream();
+    MessageParser p(std::unordered_set<std::string>{});
+    const auto types = retained_types(p, stream);
+    EXPECT_EQ(std::vector<char>(3, 'R'), types);
+}
+
+TEST(MessageParserFilterTest, DefaultConstructorStillUsesTargetTickers) {
+    std::vector<uint8_t> s;
+    append_frame(s, make_stock_directory(1, "AAPL"));
+    append_frame(s, make_stock_directory(2, "IBM"));
+    append_frame(s, make_add_order(1, 1, 'B', 100, "AAPL", 1000000));
+    append_frame(s, make_add_order(2, 2, 'B', 100, "IBM", 1000000));
+    MessageParser p;
+    EXPECT_EQ((std::vector<char>{'R', 'R', 'A'}), retained_types(p, s));
+    EXPECT_EQ(1u, p.allowed_locate_count());
+}
+
+TEST(MessageParserFilterTest, TickerMatchedAfterTrimmingPadding) {
+    std::vector<uint8_t> s;
+    append_frame(s, make_stock_directory(1, "IBM")); // "IBM     " on the wire
+    append_frame(s, make_add_order(1, 1, 'B', 100, "IBM", 1000000));
+    MessageParser padded_set(std::unordered_set<std::string>{"IBM     "});
+    EXPECT_EQ(1u, retained_types(padded_set, s).size()); // untrimmed set entry never matches
+    MessageParser trimmed_set(std::unordered_set<std::string>{"IBM"});
+    EXPECT_EQ(2u, retained_types(trimmed_set, s).size());
 }

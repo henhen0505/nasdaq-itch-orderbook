@@ -196,11 +196,11 @@ void MessageParser::parse(const uint8_t* data, size_t size, const ItchMessageCal
                 if (type == 'R') {
                     StockDirectoryMessage msg = parse_stock_directory(frame_reader, header);
                     std::string ticker = trim_itch_text(msg.stock, sizeof(msg.stock));
-                    if (target_tickers().count(ticker) > 0) {
+                    if (!all_symbols_ && tickers_.count(ticker) > 0) {
                         allowed_locates.insert(header.stock_locate);
                     }
                     callback(ItchMessage{msg});
-                } else if (allowed_locates.count(header.stock_locate) > 0) {
+                } else if (all_symbols_ || allowed_locates.count(header.stock_locate) > 0) {
                     callback(parse_body(type, frame_reader, header));
                 }
                 // else: known type, but stock_locate not in the resolved
