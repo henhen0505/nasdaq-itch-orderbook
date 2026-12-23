@@ -1,0 +1,8 @@
+2026-12-22T21:31:09.7574453-05:00 before wsl inv1: free RAM 2.2/15.3 GB, CPU load 7%, OneDrive running: False, power scheme: Balanced, top %CPU (per core): pwsh=17, dwm=9.2, vmmemwsl=8.5, system=7.7, app_redacted_1=5.4
+2026-12-22T21:35:27.2546558-05:00 before wsl inv2 (after wsl --shutdown): free RAM 3.6/15.3 GB, CPU load 3%, OneDrive running: False, top %CPU (per core): system=35.5, app_redacted_1=9.3, dwm=8.5, pwsh=7.7, app_redacted_2=4.6
+2026-12-22T21:39:07.9205799-05:00 before wsl inv3: free RAM 2.3/15.3 GB, CPU load 14%, OneDrive running: False, top %CPU (per core): memory compression=358.5, svchost=39.5, pwsh=24, system=17, dwm=14.7
+2026-12-22T21:40:18.6908509-05:00 before wsl inv3 (re-sampled after 45 s; first sample showed memory compression=358% per-core during post-inv2 WSL memory reclaim): free RAM 3.5/15.3 GB, CPU load 5%, top: system=15.6, dwm=8.3, pwsh=7.8, app_redacted_1=6.2 (tray helper, no window)
+2026-12-22T21:45:17.3596441-05:00 before msvc inv1: free RAM 1.7/15.3 GB, CPU load 24%, OneDrive running: False, vmmemWSL running: True, top %CPU (per core): system=42.7, pwsh=29.5, dwm=17.1, app_redacted_1=12.4, app_redacted_1_crashhandler=7
+2026-12-22T21:46:43.4196130-05:00 before msvc inv1 (re-sampled after WSL VM idle shutdown): free RAM 2.9/15.3 GB, CPU load 6%, vmmemWSL running: False, OneDrive running: False
+2026-12-22T21:50:59.4830665-05:00 before msvc inv2: free RAM 3.2/15.3 GB, CPU load 2%, OneDrive running: False, vmmemWSL running: False
+2026-12-22T21:55:19.7657555-05:00 before msvc inv3: free RAM 3.8/15.3 GB, CPU load 5%, OneDrive running: False, vmmemWSL running: False

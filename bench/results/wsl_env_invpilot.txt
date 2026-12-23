@@ -1,0 +1,13 @@
+invocation: pilot  seed: 100  pilot: 1  date: 2026-12-22T09:19:05Z
+uname: Linux <hostname redacted> 6.6.87.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun  5 18:30:46 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux
+glibc: ldd (Ubuntu GLIBC 2.39-0ubuntu8.13) 2.39
+THP: always [madvise] never
+nproc: 16
+cpu: AMD Ryzen 7 8840U w/ Radeon 780M Graphics
+free -g:
+               total        used        free      shared  buff/cache   available
+Mem:               7           1           4           0           1           5
+Swap:              2           0           1
+g++: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+GLIBC_TUNABLES=glibc.malloc.arena_max=1:glibc.malloc.mmap_threshold=33554432:glibc.malloc.trim_threshold=4294967296
+binary: /root/build/market-data-engine/wsl-gcc-release/bench_pipeline

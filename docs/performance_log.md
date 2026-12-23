@@ -1188,3 +1188,241 @@ syscalls are opaque to it).
 - Consumer abort: a Mold source notices a failed consumer only when a message is delivered, and a blocked
   `recv()` is only abandoned after `recv_timeout_ms`; coarser than the file source (documented on
   `MoldReceiver::run`).
+
+## Pipeline throughput with real book work (wider allowlists)
+
+Question: once the book thread has real work, does the two-thread SPSC parser -> book
+pipeline (`run_spsc_pipeline`) beat the single-threaded run (`run_single_threaded`) on wall
+time? Stage 6 could not answer this. The 5-ticker allowlist passes 46,842 of the sample's
+6,680,804 book messages (0.70%) while the parser still walks all 8,015,810 frames; in this
+section's fixed5 cell the book-only work is about 8% of the pipeline's wall time (WSL std
+book: 0.0041 s of 0.0545 s), so the book thread mostly waits.
+
+**Answer: not at the widest allowlists.** On the three pre-registered WSL cells (two threads
+vs one) no cell met the decision rule in either direction. At the full feed the point
+estimate leans toward single-threaded (0.967). Pooled top-256 was too noisy on WSL to be
+informative. In descriptive cells spsc did meet the rule: WSL std top-5 and pooled
+top-5/top-25; MSVC top-5/top-25 for both books and top-100/top-256 for the pooled book only.
+
+### Pre-registration
+
+Method, decision rule, cells and a written prediction are in
+`bench/results/scale_preregistration.md`, SHA-256
+`c1069890fbfd42830c5970a0034155ce85766cbee1ac59e3bafae363dee3844f`, fixed at
+2026-12-22T09:23:11Z, before any main run (the hash still matched after the runs). Raw per-run
+CSVs, logs, environment captures and the analysis output are in `bench/results/`;
+`bench/scale_analysis.py` recomputes every number below (`python -I bench/scale_analysis.py
+--sample data/itch_sample_12302019_100mb.bin --pilot bench/results/wsl_pilot.csv
+bench/results/wsl_inv*.csv bench/results/msvc_inv*.csv`).
+
+Pre-registered cells: PRIMARY std book, all symbols, WSL; CO-PRIMARY std top-256 and pooled
+top-256, WSL. Everything else (other widths, MSVC, mutex, pinning) is descriptive.
+
+### Method
+
+- Parser change: `MessageParser` takes an explicit ticker set or `all_symbols()`; the default
+  is still the 5 tickers, so every existing caller is unchanged.
+- Allowlist widths: `fixed5` (the Stage 6 set), top-5, 25, 100, 256 by book-message count in
+  this sample (ties by locate), and all 8,890 symbols. Selecting by activity in the same
+  sample is deliberate: it maximises book work per symbol.
+- Managers: `StdBookManager` (std::map levels, std::list orders, unordered_map index) at every
+  width; `BookManager` (pooled, the default) up to top-256 (its guard). Pooled cells are
+  END-TO-END replay: each pooled book zero-fills its 3.1 MB order index on first sight, inside
+  the timed window. Measured separately on WSL as F(N): 0.039 s for 256 books, 4.6% of the
+  single-threaded time (not measured on MSVC). Every pooled book was created before the
+  shared pool grew, so none got an enlarged index.
+- Every run (oracle, single, spsc, mutex, pilot variants) starts on a fresh, joined thread, so
+  single and spsc both run the book on a non-main thread. WSL runs use
+  `GLIBC_TUNABLES=glibc.malloc.arena_max=1:glibc.malloc.mmap_threshold=33554432:glibc.malloc.trim_threshold=4294967296`;
+  minor page faults were at most 5 per timed run on WSL, both variants, every cell. MSVC has
+  no equivalent knob: its runs took up to ~200k page faults each (fresh pages from the
+  Windows heap), at matching levels for single and spsc.
+- Per cell: one discarded warm-up block, then 10 blocks; within a block the variants run in a
+  seeded random order. One process per cell; cell order shuffled per invocation. 3
+  invocations per platform; WSL invocation 2 ran after `wsl --shutdown`.
+- Guards on every run (abort on failure): oracle equality (6 fields per locate) against an
+  untimed StdBookManager run with the same filter; retained count equal to the pre-pass
+  count; books created equal to N on exactly the selected locates; truncation flag
+  unchanged. Book-message counts matched an independent Python scan
+  (`bench/results/scan_itch.py`) for every width.
+- Statistic: d = ln(S/T) per block pair (S/T > 1 means spsc is faster). Per invocation: the
+  geometric-mean speedup with a t 95% CI over its 10 pairs and an exact sign-flip p. Decision
+  rule: "spsc faster" needs every invocation's CI lower bound > 1.0 AND pooled geo-mean >=
+  1.05 AND the same median sign in all 3 invocations; mirror rule for "single faster";
+  otherwise "no measurable difference". No outlier removal.
+- Two summary CIs are reported. The pooled one treats all 30 pairs as independent; the
+  invocation means vary more than that assumes, so it is too narrow. The invocation-level CI (t over the 3 invocation means, df = 2) is the more
+  conservative one (only 3 clusters, so it is rough too); it was added after the runs and
+  does not enter the rule.
+
+**Hardware / toolchain:** AMD Ryzen 7 8840U (8 cores, 16 logical CPUs), 15.3 GB RAM, Windows
+11 Home 10.0.26300, Balanced power plan, no pinning. WSL2 Ubuntu 24.04, kernel
+6.6.87.2-microsoft-standard-WSL2, glibc 2.39, g++ 13.3.0, `wsl-gcc-release` (-O3), THP
+madvise. MSVC 17 (VS 2022) `msvc-release` (/O2). Queue capacity 4096 (the only setting
+tested), `sizeof(ItchMessage)` = 64. Same 274,452,074-byte sample, read into memory once,
+outside all timers.
+
+### Prediction (written before the main runs, from the pilot)
+
+Pilot medians on WSL (seconds; excluded from the evidence): parse-only P and book-only B.
+
+| cell | P | B | approx ceiling (P+B)/max(P,B) |
+|---|---|---|---|
+| std fixed5 | 0.053 | 0.004 | 1.08 |
+| std top-5 | 0.070 | 0.034 | 1.48 |
+| std top-25 | 0.087 | 0.107 | 1.81 |
+| std top-100 | 0.103 | 0.248 | 1.42 |
+| std top-256 | 0.118 | 0.363 | 1.33 |
+| std all | 0.111 | 1.439 | 1.08 |
+| pool top-5 | 0.062 | 0.049 | 1.78 |
+| pool top-25 | 0.090 | 0.175 | 1.52 |
+| pool top-100 | 0.103 | 0.388 | 1.27 |
+| pool top-256 | 0.120 | 0.629 | 1.19 |
+
+Predicted: std all "no measurable difference" (single faster possible); std top-256 roughly
+0.95-1.20; pooled top-256 roughly 0.95-1.10. All three verdicts came out as predicted.
+
+### Results: pre-registered cells (WSL)
+
+| cell | pooled S/T [iid 95% CI] | invocation-level 95% CI | per-invocation S/T [95% CI] | median S / T wall (s) | verdict |
+|---|---|---|---|---|---|
+| std, all (PRIMARY) | 0.967 [0.944, 0.989] | [0.895, 1.043] | 0.981 [0.951, 1.012]; 0.933 [0.901, 0.966]; 0.987 [0.932, 1.045] | 1.789 / 1.858 | no measurable difference |
+| std, top-256 | 0.978 [0.956, 1.000] | [0.911, 1.049] | 0.961 [0.925, 0.998]; 0.963 [0.938, 0.990]; 1.010 [0.959, 1.065] | 0.517 / 0.533 | no measurable difference |
+| pool, top-256 (end-to-end) | 1.048 [0.980, 1.122] | [0.875, 1.256] | 1.095 [0.954, 1.258]; 1.091 [1.029, 1.156]; 0.964 [0.821, 1.131] | 0.847 / 0.815 | no measurable difference (inconclusive) |
+
+What the nulls can and cannot say. The rule cannot declare any speedup under 1.05 by
+construction, and the invocation-level CIs for the std cells reach about 0.90-1.05: the
+pipeline is not faster by more than about 5% there, and could be up to about 10% slower. The
+pooled-t minimum detectable effect (MDE) printed by the script (1.034 / 1.032 / 1.101) ignores the between-invocation
+spread and is a lower bound on what was detectable. Pooled top-256 on WSL is too noisy to
+rule out anything from about a 12% loss to about a 25% gain; it is inconclusive, not
+evidence of no effect.
+
+Pooled top-256 invocation 3: in block 10 the spsc run took 1.615 s and the mutex run 3.108 s
+(typical 0.75 s and 1.95 s) while page faults stayed 0 and context switches normal, i.e. a
+host-side event invisible to the guest counters. Kept, per the no-outlier rule. Without that
+block the point estimate would be about 1.07 (descriptive only).
+
+### Results: descriptive cells
+
+Pooled S/T [iid 95% CI] over 30 pairs, verdict by the same rule; invocation-level CIs for
+every cell are in `bench/results/scale_analysis_output.md`.
+
+| width | WSL std | WSL pool | MSVC std | MSVC pool |
+|---|---|---|---|---|
+| fixed5 | 1.069 [1.044, 1.095] none | 1.093 [1.059, 1.128] none | 0.965 [0.942, 0.988] none | 0.984 [0.964, 1.004] none |
+| top-5 | 1.146 [1.114, 1.179] spsc | 1.401 [1.372, 1.432] spsc | 1.081 [1.060, 1.103] spsc | 1.142 [1.121, 1.164] spsc |
+| top-25 | 1.065 [1.032, 1.098] none | 1.186 [1.152, 1.222] spsc | 1.303 [1.283, 1.322] spsc | 1.311 [1.299, 1.322] spsc |
+| top-100 | 0.991 [0.960, 1.023] none | 1.074 [1.037, 1.112] none | 1.049 [1.035, 1.062] none | 1.143 [1.125, 1.160] spsc |
+| top-256 | (pre-registered) | (pre-registered) | 1.035 [1.024, 1.045] none | 1.134 [1.123, 1.145] spsc |
+| all | (pre-registered) | - | 1.002 [0.992, 1.011] none | - |
+
+("none" = no measurable difference; "spsc" = spsc faster by the rule.) No cell met "single
+faster". No cell was flagged for a single-vs-spsc page-fault difference. On WSL no observed
+S/T exceeded its pilot ceiling (there was no MSVC pilot). Every "spsc" cell also has an
+invocation-level CI lower bound above 1.0.
+
+Where the bottleneck sits (spsc, median per run): at fixed5 (both books) and with the std
+book at top-5 the producer never found the queue full. The pooled book already filled it at
+top-5 (WSL: 0.7M full spins per run). From top-25 up every cell sat at the 4096 cap (WSL std
+all: 130M full spins per run), i.e. the book thread is the bottleneck.
+
+Why the full feed does not benefit, roughly: on WSL the book side of the pipeline took
+1.858 s (median T) against 1.439 s for book-only work in the pilot, about 63 ns per message
+over 6.69M messages. That residual lumps together the per-message handoff, cross-core
+transfer of each message, clock effects of two busy cores on a laptop part, and run-to-run
+drift (the single-threaded medians alone moved between 1.69 and 1.87 s across invocations); the
+pilot also ran 17 hours earlier over a contiguous pre-parsed vector. It is a plausibility
+check, not a measured handoff cost. The single-threaded run pays S-(P+B) = +0.24 s for
+sharing one core between parse and book; the pipeline avoids that and overlaps P, and gives
+roughly the same back on the book side. The same residual is about 37 ns (std top-256) and
+40 ns (pooled top-256).
+
+Mutex + condvar baseline (pooled only, descriptive): slower than both single and spsc at
+every width on both platforms, and the gap grows with width (WSL top-256: mutex 2.20 s,
+single 0.85 s, spsc 0.81 s).
+
+CPU cost: spsc used 1.4-2.1x the CPU time of single (both threads spin), e.g. WSL std all
+3.68 s CPU vs 1.83 s.
+
+MSVC pooled top-100/top-256: the pooled runs re-fault their 3.1 MB-per-book indexes from the
+OS on every run (about 78k page faults per run at top-100 and 199k-203k at top-256, vs about 0 on WSL). That first-touch work sits
+on the book thread and is a plausible MSVC-only contributor to the pooled 1.13-1.14x; it is
+not a single-vs-spsc confound (the counts match between the two).
+
+Unplanned observation (descriptive, not pre-registered): the pooled book was slower than the
+std book on book-only work at every width (top-256: 0.629 vs 0.363 s on WSL), consistent
+with Stage 8a's pool_single slowdown. Not investigated here.
+
+### Deviations from the pre-registration
+
+- Machine not fully idle: VS Code windows and a background tray process (about 5-12% of one
+  core) stayed open; free RAM was 1.7-3.8 GB of 15.3 GB. Windows memory compression bursts
+  followed WSL runs (one sample before WSL invocation 3 showed about 3.5 cores; the run started
+  after it settled). Host-side paging of the WSL VM is invisible to the guest's fault
+  counters. WSL timings are noisier than MSVC (median coefficient of variation per cell, invocation
+  and variant: 0.064 vs 0.025). This
+  pushes results toward a null, not toward a false "spsc faster". Host state before each
+  invocation: `bench/results/host_state.txt`. OneDrive was shut down for all main runs.
+- The pilot ran on a binary built before the feed-handler fixes (94d237a, 9e2f067) landed;
+  `bench_pipeline` does not link the feed library, and the parser, pipeline and order-book
+  sources are identical between the two, so the measured code was the same.
+- The page-fault confound threshold (flag if single and spsc medians differ by > 20% and >
+  1,000 faults) was set in the analysis script; the pre-registration only says "within noise".
+  No cell comes near it.
+- MSVC pinning sensitivity check (descriptive, one invocation of 10 blocks, fixed cell order):
+  affinity mask 0x14 = logical CPUs 2 and 4, which `GetLogicalProcessorInformationEx` maps to
+  physical cores 1 and 2 (no SMT siblings). Pinned vs unpinned S/T: std all 1.034
+  [0.957, 1.118] vs 1.002; std top-256 1.054 [0.995, 1.116] vs 1.035; pool top-256 1.171
+  [1.140, 1.202] vs 1.134. Pinning leans the same way; with n = 10 the pinned std CIs include
+  1.0. On WSL any pinning would be vCPU pinning (physical placement not verifiable), so none
+  was run. Data: `bench/results/msvc_pinned.csv`, `msvc_pinned.log`.
+
+### Correctness
+
+- `core_tests`: 298 pass on wsl-gcc-release; 288 on wsl-gcc-tsan and wsl-gcc-asan (the
+  allocation-hook tests are not built under sanitizers); MSVC Release 297 pass, 1 skipped
+  (POSIX-only shared-memory test). Includes 5 new `MessageParserFilterTest` cases.
+- `bench_pipeline --scale` under TSan (with `setarch -R`) at std all (single, spsc) and pooled
+  top-256 (single, spsc, mutex): exit 0, no reports, peak RSS 2.1 GB / 3.2 GB. Same cells
+  under ASan/UBSan: exit 0, no reports. This is the first time the SPSC queue and the pool's
+  chunk growth ran on 4.6-6.7M real messages under sanitizers. The FlatOrderMap rebuild
+  (growth or tombstone) never triggered on this sample (`flatmap_growth` = 0 in every pooled
+  run) and remains untested on real data. Log: `bench/results/sanitizer_runs.log`.
+- `bench/scale_analysis.py --selftest` passes (known-ratio synthetic data, exact sign-flip p,
+  hand-computed invocation-level CI). The bench CLI rejection paths (pooled with all or N > 256, mutex
+  with the std book, top:0, N above the 8,890 locates, unknown flag, flags without `--scale`)
+  were run by hand: each exits 1 with a message and writes no CSV. Neither they nor the
+  analysis error paths (unpaired, duplicate, retained mismatch) have automated tests.
+
+### What may and may not be claimed
+
+May claim:
+- With the std book, all 8,890 symbols (6.69M book messages), on WSL, the two-thread SPSC
+  pipeline was not measurably faster than single-threaded: pooled S/T 0.967, invocation-level
+  95% CI [0.895, 1.043], verdict "no measurable difference" under a pre-registered rule.
+- Same for the std book at top-256 on WSL: 0.978, invocation-level CI [0.911, 1.049].
+
+Inconclusive: pooled book at top-256 on WSL (1.048, invocation-level CI [0.875, 1.256]).
+
+Descriptive only (not pre-registered; picked out of 19 descriptive cells, so each needs a
+confirmatory run before it becomes a claim). spsc met the rule in these cells (two threads,
+1.4-2.1x the CPU): WSL std top-5 1.15, pooled top-5 1.40, pooled top-25 1.19 (std top-25
+1.07, not met); MSVC std/pooled top-5 1.08/1.14, top-25 1.30/1.31, pooled top-100 1.14,
+pooled top-256 1.13.
+
+May not claim:
+- "Nx faster" without manager, width, platform and "two threads".
+- That the pipeline is slower at the full feed (the rule's "single faster" was not met).
+- Any latency claim, or capacity at live arrival rates (closed-loop replay).
+- A pooled steady-state number (pooled cells include book construction).
+- A crossover width beyond "the top-N busiest symbols of 2019-12-30, 03:04-09:30 ET".
+- The ~63 ns figure as a measured handoff cost.
+- Cross-platform comparisons, comparisons with Stage 5, or "scales with cores".
+
+Sample caveats travel with every number: one trading day, 03:04-09:30 ET (pre-market heavy;
+the busiest symbols are foreign ADRs and ETFs such as UN, RIO, QQQ), one machine.
+
+Correction to Stage 8a (above): its text says the timed region includes manager
+construction. The code builds the manager before the timer; only the first-touch creation of
+each book falls inside it.

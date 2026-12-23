@@ -1,0 +1,9 @@
+2026-12-23T03:01:48Z === wsl-gcc-tsan: build + core tests
+2026-12-23T03:07:00Z wsl-gcc-tsan core tests: exit=0 === wsl-gcc-tsan: all tests passed ===
+2026-12-23T03:08:46Z wsl-gcc-tsan bench std all [single,spsc]: exit=0 sanitizer_reports=0 final maxrss_kb=2070332
+2026-12-23T03:12:44Z wsl-gcc-tsan bench pool top:256 [single,spsc,mutex]: exit=0 sanitizer_reports=0 final maxrss_kb=3242192
+2026-12-23T03:12:44Z === wsl-gcc-asan: build + core tests
+2026-12-23T03:17:16Z wsl-gcc-asan core tests: exit=0 === wsl-gcc-asan: all tests passed ===
+2026-12-23T03:18:46Z wsl-gcc-asan bench std all [single,spsc]: exit=0 sanitizer_reports=0 final maxrss_kb=1298004
+2026-12-23T03:20:12Z wsl-gcc-asan bench pool top:256 [single,spsc,mutex]: exit=0 sanitizer_reports=0 final maxrss_kb=1979872
+2026-12-23T03:20:12Z done

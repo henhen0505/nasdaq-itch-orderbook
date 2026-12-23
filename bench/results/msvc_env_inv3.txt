@@ -1,0 +1,7 @@
+invocation: 3  seed: 3  pilot: False  date: 2026-12-23T02:55:26Z
+os: Microsoft Windows 11 Home 10.0.26300
+cpu: AMD Ryzen 7 8840U w/ Radeon 780M Graphics      
+logical processors: 16
+ram GB: 15.3
+power scheme: Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+binary: C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe

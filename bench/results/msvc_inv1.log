@@ -1,0 +1,558 @@
+cell order (seed 1): 5 7 0 3 9 10 8 6 4 1 2
+wrote C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_env_inv1.txt
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager std --tickers all --blocks 10 --seed 1005 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc
+bench_pipeline --scale  platform=msvc invocation=1 seed=1005
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=8890 selected_book_msgs=6680804 first tickers: UN RIO QQQ TQQQ DEO BUD NVS SAP PHG AZN
+cell: manager=std tickers=all N=8890 expected_retained=6689713 (book_msgs=6680804 R=8906 S=3)
+oracle: 6689713 retained, truncated=1
+seed=1005 variants=single,spsc
+warm-up order: single,spsc
+  [warmup] single block=0 pos=1 2.7217s retained=6689713 books=8890 minflt=68587 maxrss_kb=816508 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] spsc block=0 pos=2 2.7684s retained=6689713 books=8890 minflt=65641 maxrss_kb=818008 occ=4096 empty=647746 full=438551981 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: spsc,single
+  spsc block=1 pos=1 2.6830s retained=6689713 books=8890 minflt=62993 maxrss_kb=818008 occ=4096 empty=715586 full=423296466 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=1 pos=2 2.7553s retained=6689713 books=8890 minflt=66668 maxrss_kb=818088 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: spsc,single
+  spsc block=2 pos=1 2.7642s retained=6689713 books=8890 minflt=65240 maxrss_kb=818464 occ=4096 empty=593282 full=437664056 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=2 pos=2 2.6968s retained=6689713 books=8890 minflt=61483 maxrss_kb=818676 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: single,spsc
+  single block=3 pos=1 2.7171s retained=6689713 books=8890 minflt=60279 maxrss_kb=818856 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=3 pos=2 2.7786s retained=6689713 books=8890 minflt=53191 maxrss_kb=818856 occ=4096 empty=557442 full=438399545 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: spsc,single
+  spsc block=4 pos=1 2.7391s retained=6689713 books=8890 minflt=51862 maxrss_kb=819724 occ=4096 empty=549126 full=423677593 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=4 pos=2 2.6620s retained=6689713 books=8890 minflt=47523 maxrss_kb=819724 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: single,spsc
+  single block=5 pos=1 2.7293s retained=6689713 books=8890 minflt=48470 maxrss_kb=819724 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=5 pos=2 2.7711s retained=6689713 books=8890 minflt=48469 maxrss_kb=819724 occ=4096 empty=1125890 full=432584251 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: spsc,single
+  spsc block=6 pos=1 3.0314s retained=6689713 books=8890 minflt=42859 maxrss_kb=819724 occ=4096 empty=672002 full=480941759 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=6 pos=2 3.0897s retained=6689713 books=8890 minflt=45684 maxrss_kb=820256 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: spsc,single
+  spsc block=7 pos=1 2.7159s retained=6689713 books=8890 minflt=40948 maxrss_kb=820256 occ=4096 empty=671618 full=414741117 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=7 pos=2 2.7868s retained=6689713 books=8890 minflt=42691 maxrss_kb=820256 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: single,spsc
+  single block=8 pos=1 2.6865s retained=6689713 books=8890 minflt=45969 maxrss_kb=820564 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=8 pos=2 2.7834s retained=6689713 books=8890 minflt=39480 maxrss_kb=820564 occ=4096 empty=900439 full=438496863 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: spsc,single
+  spsc block=9 pos=1 2.7272s retained=6689713 books=8890 minflt=42976 maxrss_kb=820564 occ=4096 empty=634115 full=432105592 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=9 pos=2 2.6939s retained=6689713 books=8890 minflt=39290 maxrss_kb=820564 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: single,spsc
+  single block=10 pos=1 2.7586s retained=6689713 books=8890 minflt=40882 maxrss_kb=820564 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=10 pos=2 2.7292s retained=6689713 books=8890 minflt=46402 maxrss_kb=820672 occ=4096 empty=859202 full=414764353 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  single: 2.72319s (n=10)
+  spsc: 2.75165s (n=10)
+final maxrss_kb=820672
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager pool --tickers top:5 --blocks 10 --seed 1007 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc,mutex
+bench_pipeline --scale  platform=msvc invocation=1 seed=1007
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=5 selected_book_msgs=679853 first tickers: UN RIO QQQ TQQQ DEO
+cell: manager=pool tickers=top:5 N=5 expected_retained=688759 (book_msgs=679853 R=8906 S=0)
+oracle: 688759 retained, truncated=1
+seed=1007 variants=single,spsc,mutex
+warm-up order: spsc,single,mutex
+  [warmup] spsc block=0 pos=1 0.2214s retained=688759 books=5 minflt=3980 maxrss_kb=292484 occ=3561 empty=25096496 full=264754 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] single block=0 pos=2 0.2568s retained=688759 books=5 minflt=3898 maxrss_kb=292484 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] mutex block=0 pos=3 0.2952s retained=688759 books=5 minflt=4127 maxrss_kb=293176 occ=4096 empty=34932 full=52 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: single,spsc,mutex
+  single block=1 pos=1 0.2596s retained=688759 books=5 minflt=3898 maxrss_kb=293176 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=1 pos=2 0.2204s retained=688759 books=5 minflt=3970 maxrss_kb=293176 occ=3532 empty=22645698 full=332310 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=1 pos=3 0.2919s retained=688759 books=5 minflt=4104 maxrss_kb=293176 occ=4096 empty=33947 full=3 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: spsc,single,mutex
+  spsc block=2 pos=1 0.2288s retained=688759 books=5 minflt=3971 maxrss_kb=293176 occ=3100 empty=25125988 full=327265 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=2 pos=2 0.2575s retained=688759 books=5 minflt=3898 maxrss_kb=293176 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=2 pos=3 0.2945s retained=688759 books=5 minflt=4113 maxrss_kb=293204 occ=4096 empty=32233 full=2 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: single,spsc,mutex
+  single block=3 pos=1 0.2597s retained=688759 books=5 minflt=3898 maxrss_kb=293204 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=3 pos=2 0.2252s retained=688759 books=5 minflt=3971 maxrss_kb=293204 occ=4053 empty=25233602 full=324492 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=3 pos=3 0.2934s retained=688759 books=5 minflt=4104 maxrss_kb=293204 occ=4096 empty=34809 full=4 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: spsc,single,mutex
+  spsc block=4 pos=1 0.2231s retained=688759 books=5 minflt=3971 maxrss_kb=293204 occ=2964 empty=24175605 full=378290 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=4 pos=2 0.2665s retained=688759 books=5 minflt=3898 maxrss_kb=293204 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=4 pos=3 0.2876s retained=688759 books=5 minflt=4095 maxrss_kb=293204 occ=4096 empty=31280 full=4 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: spsc,mutex,single
+  spsc block=5 pos=1 0.2308s retained=688759 books=5 minflt=3973 maxrss_kb=293204 occ=2901 empty=26030338 full=359477 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=5 pos=2 0.2935s retained=688759 books=5 minflt=4110 maxrss_kb=293204 occ=4096 empty=41191 full=11 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=5 pos=3 0.2603s retained=688759 books=5 minflt=3899 maxrss_kb=293204 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: spsc,single,mutex
+  spsc block=6 pos=1 0.2128s retained=688759 books=5 minflt=3971 maxrss_kb=293204 occ=3013 empty=23568834 full=275559 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=6 pos=2 0.2600s retained=688759 books=5 minflt=3899 maxrss_kb=293204 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=6 pos=3 0.3029s retained=688759 books=5 minflt=4106 maxrss_kb=293224 occ=4096 empty=39482 full=14 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: single,spsc,mutex
+  single block=7 pos=1 0.2566s retained=688759 books=5 minflt=3898 maxrss_kb=293224 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=7 pos=2 0.2187s retained=688759 books=5 minflt=3971 maxrss_kb=293224 occ=3365 empty=23343298 full=347716 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=7 pos=3 0.2881s retained=688759 books=5 minflt=4106 maxrss_kb=293224 occ=4096 empty=31310 full=4 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: mutex,spsc,single
+  mutex block=8 pos=1 0.2868s retained=688759 books=5 minflt=4097 maxrss_kb=293224 occ=4096 empty=30756 full=4 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=8 pos=2 0.2294s retained=688759 books=5 minflt=3971 maxrss_kb=293224 occ=3450 empty=24883228 full=356048 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=8 pos=3 0.2636s retained=688759 books=5 minflt=3898 maxrss_kb=293224 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: mutex,single,spsc
+  mutex block=9 pos=1 0.2910s retained=688759 books=5 minflt=4130 maxrss_kb=293288 occ=4096 empty=30303 full=4 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=9 pos=2 0.2587s retained=688759 books=5 minflt=3897 maxrss_kb=293288 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=9 pos=3 0.2261s retained=688759 books=5 minflt=3970 maxrss_kb=293288 occ=3233 empty=26157314 full=368680 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: single,spsc,mutex
+  single block=10 pos=1 0.2768s retained=688759 books=5 minflt=3897 maxrss_kb=293288 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=10 pos=2 0.2228s retained=688759 books=5 minflt=3970 maxrss_kb=293288 occ=3245 empty=25438402 full=348782 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=10 pos=3 0.2902s retained=688759 books=5 minflt=4105 maxrss_kb=293288 occ=4096 empty=32323 full=4 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  spsc: 0.224144s (n=10)
+  single: 0.259832s (n=10)
+  mutex: 0.291434s (n=10)
+final maxrss_kb=293288
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager std --tickers fixed5 --blocks 10 --seed 1000 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc
+bench_pipeline --scale  platform=msvc invocation=1 seed=1000
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=5 selected_book_msgs=46842 first tickers: GOOGL AMZN AAPL MSFT NVDA
+cell: manager=std tickers=fixed5 N=5 expected_retained=55748 (book_msgs=46842 R=8906 S=0)
+oracle: 55748 retained, truncated=1
+seed=1000 variants=single,spsc
+warm-up order: spsc,single
+  [warmup] spsc block=0 pos=1 0.1675s retained=55748 books=5 minflt=455 maxrss_kb=279648 occ=703 empty=33060162 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] single block=0 pos=2 0.1794s retained=55748 books=5 minflt=343 maxrss_kb=279648 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: single,spsc
+  single block=1 pos=1 0.1802s retained=55748 books=5 minflt=360 maxrss_kb=279648 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=1 pos=2 0.1937s retained=55748 books=5 minflt=434 maxrss_kb=279732 occ=735 empty=37247490 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: spsc,single
+  spsc block=2 pos=1 0.1741s retained=55748 books=5 minflt=434 maxrss_kb=279740 occ=1245 empty=33207746 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=2 pos=2 0.1776s retained=55748 books=5 minflt=360 maxrss_kb=279740 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: spsc,single
+  spsc block=3 pos=1 0.2018s retained=55748 books=5 minflt=434 maxrss_kb=279740 occ=743 empty=34857346 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=3 pos=2 0.1778s retained=55748 books=5 minflt=360 maxrss_kb=279740 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: spsc,single
+  spsc block=4 pos=1 0.1967s retained=55748 books=5 minflt=432 maxrss_kb=279740 occ=704 empty=35313986 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=4 pos=2 0.1763s retained=55748 books=5 minflt=359 maxrss_kb=279740 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: single,spsc
+  single block=5 pos=1 0.1767s retained=55748 books=5 minflt=360 maxrss_kb=279740 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=5 pos=2 0.1925s retained=55748 books=5 minflt=433 maxrss_kb=279740 occ=753 empty=36081960 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: spsc,single
+  spsc block=6 pos=1 0.1927s retained=55748 books=5 minflt=433 maxrss_kb=279740 occ=478 empty=35371778 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=6 pos=2 0.1776s retained=55748 books=5 minflt=360 maxrss_kb=279740 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: spsc,single
+  spsc block=7 pos=1 0.1949s retained=55748 books=5 minflt=432 maxrss_kb=279740 occ=743 empty=33127810 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=7 pos=2 0.1764s retained=55748 books=5 minflt=360 maxrss_kb=279740 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: spsc,single
+  spsc block=8 pos=1 0.1778s retained=55748 books=5 minflt=440 maxrss_kb=279764 occ=801 empty=32991042 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=8 pos=2 0.1795s retained=55748 books=5 minflt=360 maxrss_kb=279764 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: spsc,single
+  spsc block=9 pos=1 0.1761s retained=55748 books=5 minflt=432 maxrss_kb=279764 occ=776 empty=33262658 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=9 pos=2 0.1826s retained=55748 books=5 minflt=360 maxrss_kb=279764 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: single,spsc
+  single block=10 pos=1 0.1814s retained=55748 books=5 minflt=362 maxrss_kb=279764 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=10 pos=2 0.1906s retained=55748 books=5 minflt=431 maxrss_kb=279764 occ=702 empty=33850501 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  spsc: 0.192626s (n=10)
+  single: 0.177689s (n=10)
+final maxrss_kb=279764
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager std --tickers top:100 --blocks 10 --seed 1003 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc
+bench_pipeline --scale  platform=msvc invocation=1 seed=1003
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=100 selected_book_msgs=3841204 first tickers: UN RIO QQQ TQQQ DEO BUD NVS SAP PHG AZN
+cell: manager=std tickers=top:100 N=100 expected_retained=3850110 (book_msgs=3841204 R=8906 S=0)
+oracle: 3850110 retained, truncated=1
+seed=1003 variants=single,spsc
+warm-up order: single,spsc
+  [warmup] single block=0 pos=1 0.6917s retained=3850110 books=100 minflt=1716 maxrss_kb=290304 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] spsc block=0 pos=2 0.6640s retained=3850110 books=100 minflt=1656 maxrss_kb=290632 occ=4096 empty=5440450 full=55201933 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: single,spsc
+  single block=1 pos=1 0.6871s retained=3850110 books=100 minflt=1583 maxrss_kb=290632 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=1 pos=2 0.6476s retained=3850110 books=100 minflt=1661 maxrss_kb=290632 occ=4096 empty=4785373 full=54083305 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: spsc,single
+  spsc block=2 pos=1 0.6622s retained=3850110 books=100 minflt=1664 maxrss_kb=290632 occ=4096 empty=5353547 full=55418427 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=2 pos=2 0.6962s retained=3850110 books=100 minflt=1588 maxrss_kb=290632 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: single,spsc
+  single block=3 pos=1 0.7140s retained=3850110 books=100 minflt=1580 maxrss_kb=290632 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=3 pos=2 0.6638s retained=3850110 books=100 minflt=1638 maxrss_kb=290632 occ=4096 empty=6171202 full=50607507 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: spsc,single
+  spsc block=4 pos=1 0.6677s retained=3850110 books=100 minflt=1661 maxrss_kb=290644 occ=4096 empty=5446402 full=53923589 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=4 pos=2 0.6927s retained=3850110 books=100 minflt=1556 maxrss_kb=290644 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: single,spsc
+  single block=5 pos=1 0.6942s retained=3850110 books=100 minflt=1550 maxrss_kb=290644 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=5 pos=2 0.6540s retained=3850110 books=100 minflt=1626 maxrss_kb=290652 occ=4096 empty=5640898 full=54453345 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: spsc,single
+  spsc block=6 pos=1 0.6732s retained=3850110 books=100 minflt=1614 maxrss_kb=290672 occ=4096 empty=6033282 full=55218488 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=6 pos=2 0.6676s retained=3850110 books=100 minflt=1618 maxrss_kb=290672 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: spsc,single
+  spsc block=7 pos=1 0.6740s retained=3850110 books=100 minflt=1661 maxrss_kb=290784 occ=4096 empty=4334786 full=53989332 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=7 pos=2 0.6847s retained=3850110 books=100 minflt=1549 maxrss_kb=290784 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: single,spsc
+  single block=8 pos=1 0.6790s retained=3850110 books=100 minflt=1568 maxrss_kb=290784 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=8 pos=2 0.6879s retained=3850110 books=100 minflt=1590 maxrss_kb=290792 occ=4096 empty=6679042 full=59847551 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: single,spsc
+  single block=9 pos=1 0.6968s retained=3850110 books=100 minflt=1584 maxrss_kb=290792 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=9 pos=2 0.6843s retained=3850110 books=100 minflt=1663 maxrss_kb=290804 occ=4096 empty=5181314 full=52709811 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: spsc,single
+  spsc block=10 pos=1 0.6644s retained=3850110 books=100 minflt=1654 maxrss_kb=290804 occ=4096 empty=5352116 full=56239632 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=10 pos=2 0.6878s retained=3850110 books=100 minflt=1580 maxrss_kb=290804 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  single: 0.69024s (n=10)
+  spsc: 0.666072s (n=10)
+final maxrss_kb=290804
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager pool --tickers top:100 --blocks 10 --seed 1009 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc,mutex
+bench_pipeline --scale  platform=msvc invocation=1 seed=1009
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=100 selected_book_msgs=3841204 first tickers: UN RIO QQQ TQQQ DEO BUD NVS SAP PHG AZN
+cell: manager=pool tickers=top:100 N=100 expected_retained=3850110 (book_msgs=3841204 R=8906 S=0)
+oracle: 3850110 retained, truncated=1
+seed=1009 variants=single,spsc,mutex
+warm-up order: spsc,mutex,single
+  [warmup] spsc block=0 pos=1 0.7485s retained=3850110 books=100 minflt=77919 maxrss_kb=594432 occ=4096 empty=5472770 full=68227065 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] mutex block=0 pos=2 1.1381s retained=3850110 books=100 minflt=78049 maxrss_kb=595020 occ=4096 empty=7589 full=354899 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] single block=0 pos=3 0.8357s retained=3850110 books=100 minflt=77835 maxrss_kb=595020 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: single,mutex,spsc
+  single block=1 pos=1 0.7863s retained=3850110 books=100 minflt=77828 maxrss_kb=595020 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=1 pos=2 1.1230s retained=3850110 books=100 minflt=78005 maxrss_kb=595036 occ=4096 empty=9455 full=338127 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=1 pos=3 0.7018s retained=3850110 books=100 minflt=77890 maxrss_kb=595036 occ=4096 empty=6911490 full=55169512 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: single,spsc,mutex
+  single block=2 pos=1 0.8046s retained=3850110 books=100 minflt=77818 maxrss_kb=595036 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=2 pos=2 0.6961s retained=3850110 books=100 minflt=77861 maxrss_kb=595036 occ=4096 empty=7024194 full=54478583 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=2 pos=3 1.1039s retained=3850110 books=100 minflt=77972 maxrss_kb=595048 occ=4096 empty=8925 full=307475 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: mutex,single,spsc
+  mutex block=3 pos=1 1.1422s retained=3850110 books=100 minflt=77985 maxrss_kb=595092 occ=4096 empty=9153 full=307215 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=3 pos=2 0.8316s retained=3850110 books=100 minflt=77800 maxrss_kb=595092 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=3 pos=3 0.6875s retained=3850110 books=100 minflt=77863 maxrss_kb=595092 occ=4096 empty=6443842 full=55476588 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: single,mutex,spsc
+  single block=4 pos=1 0.8003s retained=3850110 books=100 minflt=77791 maxrss_kb=595092 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=4 pos=2 1.1051s retained=3850110 books=100 minflt=77929 maxrss_kb=595092 occ=4096 empty=8123 full=260841 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=4 pos=3 0.6980s retained=3850110 books=100 minflt=77859 maxrss_kb=595092 occ=4096 empty=6941460 full=58648513 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: mutex,single,spsc
+  mutex block=5 pos=1 1.1289s retained=3850110 books=100 minflt=77997 maxrss_kb=595092 occ=4096 empty=7710 full=297391 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=5 pos=2 0.7924s retained=3850110 books=100 minflt=77798 maxrss_kb=595092 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=5 pos=3 0.7101s retained=3850110 books=100 minflt=77864 maxrss_kb=595092 occ=4096 empty=7009888 full=60024584 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: spsc,mutex,single
+  spsc block=6 pos=1 0.6901s retained=3850110 books=100 minflt=77848 maxrss_kb=595092 occ=4096 empty=6418818 full=53901836 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=6 pos=2 1.1390s retained=3850110 books=100 minflt=77900 maxrss_kb=595092 occ=4096 empty=8491 full=266912 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=6 pos=3 0.7975s retained=3850110 books=100 minflt=77775 maxrss_kb=595092 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: single,spsc,mutex
+  single block=7 pos=1 0.8043s retained=3850110 books=100 minflt=77775 maxrss_kb=595092 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=7 pos=2 0.6928s retained=3850110 books=100 minflt=77858 maxrss_kb=595092 occ=4096 empty=6835842 full=56377860 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=7 pos=3 1.0740s retained=3850110 books=100 minflt=77972 maxrss_kb=595092 occ=4096 empty=7819 full=287645 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: single,mutex,spsc
+  single block=8 pos=1 0.8394s retained=3850110 books=100 minflt=77771 maxrss_kb=595092 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=8 pos=2 1.0855s retained=3850110 books=100 minflt=77934 maxrss_kb=595092 occ=4096 empty=9657 full=235143 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=8 pos=3 0.7116s retained=3850110 books=100 minflt=77835 maxrss_kb=595092 occ=4096 empty=6890946 full=55955902 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: mutex,spsc,single
+  mutex block=9 pos=1 1.1391s retained=3850110 books=100 minflt=77889 maxrss_kb=595092 occ=4096 empty=8163 full=267783 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=9 pos=2 0.6997s retained=3850110 books=100 minflt=77824 maxrss_kb=595092 occ=4096 empty=6547586 full=55375656 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=9 pos=3 0.8122s retained=3850110 books=100 minflt=77756 maxrss_kb=595092 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: mutex,spsc,single
+  mutex block=10 pos=1 1.0930s retained=3850110 books=100 minflt=77945 maxrss_kb=595092 occ=4096 empty=9907 full=330387 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=10 pos=2 0.7071s retained=3850110 books=100 minflt=77834 maxrss_kb=595092 occ=4096 empty=5055554 full=56505339 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=10 pos=3 0.8275s retained=3850110 books=100 minflt=77761 maxrss_kb=595092 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  spsc: 0.698844s (n=10)
+  mutex: 1.11403s (n=10)
+  single: 0.804449s (n=10)
+final maxrss_kb=595092
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager pool --tickers top:256 --blocks 10 --seed 1010 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc,mutex
+bench_pipeline --scale  platform=msvc invocation=1 seed=1010
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=256 selected_book_msgs=4625514 first tickers: UN RIO QQQ TQQQ DEO BUD NVS SAP PHG AZN
+cell: manager=pool tickers=top:256 N=256 expected_retained=4634420 (book_msgs=4625514 R=8906 S=0)
+oracle: 4634420 retained, truncated=1
+seed=1010 variants=single,spsc,mutex
+warm-up order: single,mutex,spsc
+  [warmup] single block=0 pos=1 1.2449s retained=4634420 books=256 minflt=199206 maxrss_kb=1088380 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  [warmup] mutex block=0 pos=2 1.7277s retained=4634420 books=256 minflt=199345 maxrss_kb=1089044 occ=4096 empty=3663 full=657599 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  [warmup] spsc block=0 pos=3 1.0649s retained=4634420 books=256 minflt=199243 maxrss_kb=1089044 occ=4096 empty=3234690 full=111225428 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 1 order: mutex,single,spsc
+  mutex block=1 pos=1 1.4827s retained=4634420 books=256 minflt=199338 maxrss_kb=1089112 occ=4096 empty=6295 full=553647 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  single block=1 pos=2 1.1634s retained=4634420 books=256 minflt=199143 maxrss_kb=1089112 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=1 pos=3 1.0074s retained=4634420 books=256 minflt=199218 maxrss_kb=1089112 occ=4096 empty=3443528 full=103128170 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 2 order: mutex,single,spsc
+  mutex block=2 pos=1 1.5330s retained=4634420 books=256 minflt=199310 maxrss_kb=1089152 occ=4096 empty=4730 full=516372 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  single block=2 pos=2 1.1735s retained=4634420 books=256 minflt=202912 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=2 pos=3 0.9890s retained=4634420 books=256 minflt=199177 maxrss_kb=1089152 occ=4096 empty=4714657 full=101110923 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 3 order: single,spsc,mutex
+  single block=3 pos=1 1.0930s retained=4634420 books=256 minflt=199126 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=3 pos=2 0.9708s retained=4634420 books=256 minflt=199174 maxrss_kb=1089152 occ=4096 empty=2974210 full=100183505 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  mutex block=3 pos=3 1.4438s retained=4634420 books=256 minflt=199273 maxrss_kb=1089152 occ=4096 empty=5492 full=458603 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 4 order: single,spsc,mutex
+  single block=4 pos=1 1.0981s retained=4634420 books=256 minflt=199130 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=4 pos=2 0.9818s retained=4634420 books=256 minflt=199174 maxrss_kb=1089152 occ=4096 empty=2988418 full=99619091 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  mutex block=4 pos=3 1.4598s retained=4634420 books=256 minflt=199269 maxrss_kb=1089152 occ=4096 empty=5361 full=408265 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 5 order: single,spsc,mutex
+  single block=5 pos=1 1.0839s retained=4634420 books=256 minflt=199085 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=5 pos=2 0.9434s retained=4634420 books=256 minflt=199154 maxrss_kb=1089152 occ=4096 empty=3531019 full=97737036 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  mutex block=5 pos=3 1.4645s retained=4634420 books=256 minflt=199245 maxrss_kb=1089152 occ=4096 empty=6188 full=488461 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 6 order: mutex,single,spsc
+  mutex block=6 pos=1 1.4308s retained=4634420 books=256 minflt=199233 maxrss_kb=1089152 occ=4096 empty=6934 full=355665 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  single block=6 pos=2 1.1076s retained=4634420 books=256 minflt=199065 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=6 pos=3 0.9791s retained=4634420 books=256 minflt=199127 maxrss_kb=1089152 occ=4096 empty=3790978 full=94911841 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 7 order: mutex,single,spsc
+  mutex block=7 pos=1 1.4630s retained=4634420 books=256 minflt=199193 maxrss_kb=1089152 occ=4096 empty=5454 full=495847 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  single block=7 pos=2 1.0803s retained=4634420 books=256 minflt=199013 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=7 pos=3 0.9759s retained=4634420 books=256 minflt=199085 maxrss_kb=1089152 occ=4096 empty=2628866 full=104175002 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 8 order: spsc,single,mutex
+  spsc block=8 pos=1 0.9823s retained=4634420 books=256 minflt=199071 maxrss_kb=1089152 occ=4096 empty=3733954 full=101744663 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  single block=8 pos=2 1.0883s retained=4634420 books=256 minflt=198992 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  mutex block=8 pos=3 1.4679s retained=4634420 books=256 minflt=199173 maxrss_kb=1089152 occ=4096 empty=3871 full=436373 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 9 order: mutex,single,spsc
+  mutex block=9 pos=1 1.5403s retained=4634420 books=256 minflt=199161 maxrss_kb=1089152 occ=4096 empty=1767 full=519953 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  single block=9 pos=2 1.0943s retained=4634420 books=256 minflt=198979 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=9 pos=3 0.9895s retained=4634420 books=256 minflt=199044 maxrss_kb=1089152 occ=4096 empty=4404610 full=101257933 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+block 10 order: mutex,spsc,single
+  mutex block=10 pos=1 1.4731s retained=4634420 books=256 minflt=199139 maxrss_kb=1089152 occ=4096 empty=5815 full=533727 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  spsc block=10 pos=2 0.9609s retained=4634420 books=256 minflt=199047 maxrss_kb=1089152 occ=4096 empty=3724098 full=96915205 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+  single block=10 pos=3 1.0931s retained=4634420 books=256 minflt=198969 maxrss_kb=1089152 occ=0 empty=0 full=0 pool_cap=131072 pool_growth=1 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  single: 1.09371s (n=10)
+  mutex: 1.46617s (n=10)
+  spsc: 0.980436s (n=10)
+final maxrss_kb=1089152
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager pool --tickers top:25 --blocks 10 --seed 1008 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc,mutex
+bench_pipeline --scale  platform=msvc invocation=1 seed=1008
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=25 selected_book_msgs=2104301 first tickers: UN RIO QQQ TQQQ DEO BUD NVS SAP PHG AZN
+cell: manager=pool tickers=top:25 N=25 expected_retained=2113207 (book_msgs=2104301 R=8906 S=0)
+oracle: 2113207 retained, truncated=1
+seed=1008 variants=single,spsc,mutex
+warm-up order: mutex,single,spsc
+  [warmup] mutex block=0 pos=1 0.5925s retained=2113207 books=25 minflt=19651 maxrss_kb=356024 occ=4096 empty=9608 full=46757 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] single block=0 pos=2 0.4633s retained=2113207 books=25 minflt=19430 maxrss_kb=356024 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] spsc block=0 pos=3 0.3614s retained=2113207 books=25 minflt=19496 maxrss_kb=356024 occ=4096 empty=11568066 full=9478294 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: single,mutex,spsc
+  single block=1 pos=1 0.4637s retained=2113207 books=25 minflt=19424 maxrss_kb=356024 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=1 pos=2 0.6183s retained=2113207 books=25 minflt=19597 maxrss_kb=356160 occ=4096 empty=10682 full=63727 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=1 pos=3 0.3462s retained=2113207 books=25 minflt=19496 maxrss_kb=356160 occ=4096 empty=10552485 full=8585241 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: spsc,mutex,single
+  spsc block=2 pos=1 0.3512s retained=2113207 books=25 minflt=19505 maxrss_kb=356160 occ=4096 empty=11891586 full=7617261 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=2 pos=2 0.6018s retained=2113207 books=25 minflt=19591 maxrss_kb=356160 occ=4096 empty=11405 full=65508 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=2 pos=3 0.4707s retained=2113207 books=25 minflt=19428 maxrss_kb=356160 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: mutex,spsc,single
+  mutex block=3 pos=1 0.5891s retained=2113207 books=25 minflt=19590 maxrss_kb=356160 occ=4096 empty=10480 full=45539 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=3 pos=2 0.3642s retained=2113207 books=25 minflt=19499 maxrss_kb=356160 occ=4096 empty=11003970 full=9642179 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=3 pos=3 0.4603s retained=2113207 books=25 minflt=19421 maxrss_kb=356160 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: mutex,spsc,single
+  mutex block=4 pos=1 0.6055s retained=2113207 books=25 minflt=19597 maxrss_kb=356180 occ=4096 empty=9904 full=49566 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=4 pos=2 0.3509s retained=2113207 books=25 minflt=19500 maxrss_kb=356180 occ=4096 empty=12057154 full=6941194 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=4 pos=3 0.4578s retained=2113207 books=25 minflt=19418 maxrss_kb=356180 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: single,spsc,mutex
+  single block=5 pos=1 0.4605s retained=2113207 books=25 minflt=19414 maxrss_kb=356180 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=5 pos=2 0.3551s retained=2113207 books=25 minflt=19494 maxrss_kb=356180 occ=4096 empty=11579458 full=8825559 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=5 pos=3 0.5659s retained=2113207 books=25 minflt=19611 maxrss_kb=356236 occ=4096 empty=9326 full=43149 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: mutex,single,spsc
+  mutex block=6 pos=1 0.5917s retained=2113207 books=25 minflt=19593 maxrss_kb=356236 occ=4096 empty=8840 full=56391 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=6 pos=2 0.4774s retained=2113207 books=25 minflt=19430 maxrss_kb=356236 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=6 pos=3 0.3500s retained=2113207 books=25 minflt=19503 maxrss_kb=356236 occ=4096 empty=11183170 full=8425393 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: single,mutex,spsc
+  single block=7 pos=1 0.4615s retained=2113207 books=25 minflt=19423 maxrss_kb=356236 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=7 pos=2 0.6084s retained=2113207 books=25 minflt=19584 maxrss_kb=356236 occ=4096 empty=9030 full=59408 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=7 pos=3 0.3513s retained=2113207 books=25 minflt=19491 maxrss_kb=356236 occ=4096 empty=10627778 full=8836933 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: spsc,single,mutex
+  spsc block=8 pos=1 0.3506s retained=2113207 books=25 minflt=19498 maxrss_kb=356236 occ=4096 empty=10777794 full=10052664 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=8 pos=2 0.4757s retained=2113207 books=25 minflt=19417 maxrss_kb=356236 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=8 pos=3 0.6046s retained=2113207 books=25 minflt=19591 maxrss_kb=356236 occ=4096 empty=8928 full=40451 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: spsc,single,mutex
+  spsc block=9 pos=1 0.3638s retained=2113207 books=25 minflt=19503 maxrss_kb=356236 occ=4096 empty=11088250 full=9555936 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=9 pos=2 0.4677s retained=2113207 books=25 minflt=19418 maxrss_kb=356236 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=9 pos=3 0.5975s retained=2113207 books=25 minflt=19610 maxrss_kb=356264 occ=4096 empty=9048 full=63045 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: spsc,single,mutex
+  spsc block=10 pos=1 0.3629s retained=2113207 books=25 minflt=19495 maxrss_kb=356264 occ=4096 empty=12516930 full=7662495 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=10 pos=2 0.4628s retained=2113207 books=25 minflt=19423 maxrss_kb=356264 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=10 pos=3 0.5879s retained=2113207 books=25 minflt=19574 maxrss_kb=356264 occ=4096 empty=8835 full=27716 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  mutex: 0.599687s (n=10)
+  single: 0.463256s (n=10)
+  spsc: 0.351225s (n=10)
+final maxrss_kb=356264
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager pool --tickers fixed5 --blocks 10 --seed 1006 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc,mutex
+bench_pipeline --scale  platform=msvc invocation=1 seed=1006
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=5 selected_book_msgs=46842 first tickers: GOOGL AMZN AAPL MSFT NVDA
+cell: manager=pool tickers=fixed5 N=5 expected_retained=55748 (book_msgs=46842 R=8906 S=0)
+oracle: 55748 retained, truncated=1
+seed=1006 variants=single,spsc,mutex
+warm-up order: mutex,spsc,single
+  [warmup] mutex block=0 pos=1 0.1870s retained=55748 books=5 minflt=4005 maxrss_kb=293828 occ=907 empty=14958 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] spsc block=0 pos=2 0.1712s retained=55748 books=5 minflt=4068 maxrss_kb=294116 occ=581 empty=31334605 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] single block=0 pos=3 0.1807s retained=55748 books=5 minflt=3988 maxrss_kb=294116 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: single,spsc,mutex
+  single block=1 pos=1 0.1791s retained=55748 books=5 minflt=3991 maxrss_kb=294116 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=1 pos=2 0.1841s retained=55748 books=5 minflt=4077 maxrss_kb=294172 occ=567 empty=33851458 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=1 pos=3 0.1851s retained=55748 books=5 minflt=4022 maxrss_kb=294172 occ=1012 empty=14715 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: spsc,single,mutex
+  spsc block=2 pos=1 0.1833s retained=55748 books=5 minflt=4072 maxrss_kb=294260 occ=725 empty=33560009 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=2 pos=2 0.1760s retained=55748 books=5 minflt=3993 maxrss_kb=294260 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=2 pos=3 0.1890s retained=55748 books=5 minflt=4013 maxrss_kb=294260 occ=930 empty=15534 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: mutex,spsc,single
+  mutex block=3 pos=1 0.1835s retained=55748 books=5 minflt=4007 maxrss_kb=294260 occ=914 empty=14826 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=3 pos=2 0.1764s retained=55748 books=5 minflt=4059 maxrss_kb=294260 occ=748 empty=32337858 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=3 pos=3 0.1809s retained=55748 books=5 minflt=3988 maxrss_kb=294260 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: spsc,single,mutex
+  spsc block=4 pos=1 0.1898s retained=55748 books=5 minflt=4066 maxrss_kb=294264 occ=630 empty=33737922 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=4 pos=2 0.1753s retained=55748 books=5 minflt=3988 maxrss_kb=294264 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=4 pos=3 0.1829s retained=55748 books=5 minflt=4026 maxrss_kb=294264 occ=985 empty=13959 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: single,mutex,spsc
+  single block=5 pos=1 0.1840s retained=55748 books=5 minflt=3990 maxrss_kb=294264 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=5 pos=2 0.1889s retained=55748 books=5 minflt=4006 maxrss_kb=294264 occ=985 empty=15509 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=5 pos=3 0.1750s retained=55748 books=5 minflt=4057 maxrss_kb=294264 occ=696 empty=32646629 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: spsc,single,mutex
+  spsc block=6 pos=1 0.1761s retained=55748 books=5 minflt=4060 maxrss_kb=294264 occ=586 empty=32871874 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=6 pos=2 0.1778s retained=55748 books=5 minflt=3986 maxrss_kb=294264 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=6 pos=3 0.1849s retained=55748 books=5 minflt=4057 maxrss_kb=294264 occ=1566 empty=14130 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: single,spsc,mutex
+  single block=7 pos=1 0.1844s retained=55748 books=5 minflt=3998 maxrss_kb=294264 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=7 pos=2 0.1867s retained=55748 books=5 minflt=4067 maxrss_kb=294336 occ=630 empty=34271426 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=7 pos=3 0.1859s retained=55748 books=5 minflt=4025 maxrss_kb=294336 occ=783 empty=14275 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: spsc,mutex,single
+  spsc block=8 pos=1 0.1899s retained=55748 books=5 minflt=4058 maxrss_kb=294336 occ=506 empty=35012866 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=8 pos=2 0.1847s retained=55748 books=5 minflt=4003 maxrss_kb=294336 occ=734 empty=14205 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=8 pos=3 0.1809s retained=55748 books=5 minflt=3998 maxrss_kb=294336 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: single,mutex,spsc
+  single block=9 pos=1 0.2003s retained=55748 books=5 minflt=3986 maxrss_kb=294336 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  mutex block=9 pos=2 0.1844s retained=55748 books=5 minflt=4025 maxrss_kb=294336 occ=932 empty=14231 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=9 pos=3 0.1888s retained=55748 books=5 minflt=4059 maxrss_kb=294372 occ=2102 empty=34223106 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: mutex,single,spsc
+  mutex block=10 pos=1 0.1857s retained=55748 books=5 minflt=4021 maxrss_kb=294372 occ=1151 empty=14261 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=10 pos=2 0.1896s retained=55748 books=5 minflt=3988 maxrss_kb=294372 occ=0 empty=0 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=10 pos=3 0.1768s retained=55748 books=5 minflt=4059 maxrss_kb=294372 occ=1001 empty=26488322 full=0 pool_cap=65536 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  mutex: 0.185017s (n=10)
+  spsc: 0.183691s (n=10)
+  single: 0.180928s (n=10)
+final maxrss_kb=294372
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager std --tickers top:256 --blocks 10 --seed 1004 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc
+bench_pipeline --scale  platform=msvc invocation=1 seed=1004
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=256 selected_book_msgs=4625514 first tickers: UN RIO QQQ TQQQ DEO BUD NVS SAP PHG AZN
+cell: manager=std tickers=top:256 N=256 expected_retained=4634420 (book_msgs=4625514 R=8906 S=0)
+oracle: 4634420 retained, truncated=1
+seed=1004 variants=single,spsc
+warm-up order: spsc,single
+  [warmup] spsc block=0 pos=1 0.8717s retained=4634420 books=256 minflt=4265 maxrss_kb=310268 occ=4096 empty=2182530 full=78924443 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] single block=0 pos=2 0.8969s retained=4634420 books=256 minflt=3969 maxrss_kb=310268 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: single,spsc
+  single block=1 pos=1 0.9006s retained=4634420 books=256 minflt=3932 maxrss_kb=310268 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=1 pos=2 0.8802s retained=4634420 books=256 minflt=4085 maxrss_kb=310348 occ=4096 empty=1246850 full=81971611 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: single,spsc
+  single block=2 pos=1 0.9173s retained=4634420 books=256 minflt=3876 maxrss_kb=310348 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=2 pos=2 0.8885s retained=4634420 books=256 minflt=4096 maxrss_kb=310348 occ=4096 empty=1811660 full=82826254 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: spsc,single
+  spsc block=3 pos=1 0.8765s retained=4634420 books=256 minflt=4018 maxrss_kb=310372 occ=4096 empty=1317890 full=81725438 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=3 pos=2 0.9332s retained=4634420 books=256 minflt=4114 maxrss_kb=310372 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: single,spsc
+  single block=4 pos=1 0.8937s retained=4634420 books=256 minflt=3954 maxrss_kb=310372 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=4 pos=2 0.8911s retained=4634420 books=256 minflt=4045 maxrss_kb=310372 occ=4096 empty=1795714 full=85543410 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: single,spsc
+  single block=5 pos=1 0.9432s retained=4634420 books=256 minflt=3893 maxrss_kb=310372 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=5 pos=2 0.9125s retained=4634420 books=256 minflt=3926 maxrss_kb=310372 occ=4096 empty=828418 full=86819596 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: spsc,single
+  spsc block=6 pos=1 0.8758s retained=4634420 books=256 minflt=3704 maxrss_kb=310576 occ=4096 empty=2315010 full=80813412 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=6 pos=2 0.9516s retained=4634420 books=256 minflt=3567 maxrss_kb=310576 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: single,spsc
+  single block=7 pos=1 0.9220s retained=4634420 books=256 minflt=3591 maxrss_kb=310576 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=7 pos=2 0.8885s retained=4634420 books=256 minflt=3710 maxrss_kb=310576 occ=4096 empty=1280386 full=76767190 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: spsc,single
+  spsc block=8 pos=1 0.9116s retained=4634420 books=256 minflt=3592 maxrss_kb=310576 occ=4096 empty=1827650 full=86967534 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=8 pos=2 0.9125s retained=4634420 books=256 minflt=3570 maxrss_kb=310576 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: spsc,single
+  spsc block=9 pos=1 0.8959s retained=4634420 books=256 minflt=3714 maxrss_kb=310764 occ=4096 empty=1560835 full=84889926 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=9 pos=2 0.9143s retained=4634420 books=256 minflt=3539 maxrss_kb=310764 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: spsc,single
+  spsc block=10 pos=1 0.9124s retained=4634420 books=256 minflt=3634 maxrss_kb=310764 occ=4096 empty=1492482 full=88292941 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=10 pos=2 0.9243s retained=4634420 books=256 minflt=3572 maxrss_kb=310764 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  spsc: 0.889793s (n=10)
+  single: 0.919629s (n=10)
+final maxrss_kb=310764
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager std --tickers top:5 --blocks 10 --seed 1001 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc
+bench_pipeline --scale  platform=msvc invocation=1 seed=1001
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=5 selected_book_msgs=679853 first tickers: UN RIO QQQ TQQQ DEO
+cell: manager=std tickers=top:5 N=5 expected_retained=688759 (book_msgs=679853 R=8906 S=0)
+oracle: 688759 retained, truncated=1
+seed=1001 variants=single,spsc
+warm-up order: spsc,single
+  [warmup] spsc block=0 pos=1 0.2319s retained=688759 books=5 minflt=181 maxrss_kb=277324 occ=2989 empty=26642754 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] single block=0 pos=2 0.2667s retained=688759 books=5 minflt=70 maxrss_kb=277324 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: spsc,single
+  spsc block=1 pos=1 0.2420s retained=688759 books=5 minflt=136 maxrss_kb=277412 occ=4096 empty=26398146 full=145904 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=1 pos=2 0.2473s retained=688759 books=5 minflt=61 maxrss_kb=277412 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: single,spsc
+  single block=2 pos=1 0.2573s retained=688759 books=5 minflt=69 maxrss_kb=277412 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=2 pos=2 0.2253s retained=688759 books=5 minflt=140 maxrss_kb=277424 occ=2749 empty=24245506 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: single,spsc
+  single block=3 pos=1 0.2469s retained=688759 books=5 minflt=62 maxrss_kb=277424 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=3 pos=2 0.2363s retained=688759 books=5 minflt=137 maxrss_kb=277424 occ=3523 empty=24785346 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: spsc,single
+  spsc block=4 pos=1 0.2317s retained=688759 books=5 minflt=136 maxrss_kb=277424 occ=849 empty=26860411 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=4 pos=2 0.2468s retained=688759 books=5 minflt=71 maxrss_kb=277424 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: spsc,single
+  spsc block=5 pos=1 0.2384s retained=688759 books=5 minflt=136 maxrss_kb=277424 occ=1612 empty=26980914 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=5 pos=2 0.2483s retained=688759 books=5 minflt=62 maxrss_kb=277424 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: single,spsc
+  single block=6 pos=1 0.2447s retained=688759 books=5 minflt=70 maxrss_kb=277424 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=6 pos=2 0.2230s retained=688759 books=5 minflt=135 maxrss_kb=277424 occ=2716 empty=25981378 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: spsc,single
+  spsc block=7 pos=1 0.2356s retained=688759 books=5 minflt=135 maxrss_kb=277424 occ=2843 empty=25931970 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=7 pos=2 0.2474s retained=688759 books=5 minflt=62 maxrss_kb=277424 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: single,spsc
+  single block=8 pos=1 0.2474s retained=688759 books=5 minflt=61 maxrss_kb=277424 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=8 pos=2 0.2461s retained=688759 books=5 minflt=138 maxrss_kb=277424 occ=3549 empty=27212652 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: spsc,single
+  spsc block=9 pos=1 0.2246s retained=688759 books=5 minflt=136 maxrss_kb=277424 occ=4008 empty=24760066 full=10970 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=9 pos=2 0.2506s retained=688759 books=5 minflt=62 maxrss_kb=277424 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: single,spsc
+  single block=10 pos=1 0.2834s retained=688759 books=5 minflt=66 maxrss_kb=277424 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=10 pos=2 0.2202s retained=688759 books=5 minflt=150 maxrss_kb=277476 occ=4073 empty=24707010 full=2114 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  spsc: 0.233644s (n=10)
+  single: 0.247376s (n=10)
+final maxrss_kb=277476
++ C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\build\msvc-release\Release\bench_pipeline.exe --scale --manager std --tickers top:25 --blocks 10 --seed 1002 --invocation 1 --platform msvc --csv C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv --variants single,spsc
+bench_pipeline --scale  platform=msvc invocation=1 seed=1002
+sample C:/Users/henry/OneDrive/Desktop/projects/market-data-engine/data/itch_sample_12302019_100mb.bin (274452074 bytes), sizeof(ItchMessage)=64, queue capacity=4096, hardware_concurrency=16
+pre-pass: 6689713 retained by all-symbols parser, R=8906 S=3 book_msgs=6680804 over 8890 locates, truncated=1
+selection: N=25 selected_book_msgs=2104301 first tickers: UN RIO QQQ TQQQ DEO BUD NVS SAP PHG AZN
+cell: manager=std tickers=top:25 N=25 expected_retained=2113207 (book_msgs=2104301 R=8906 S=0)
+oracle: 2113207 retained, truncated=1
+seed=1002 variants=single,spsc
+warm-up order: single,spsc
+  [warmup] single block=0 pos=1 0.4124s retained=2113207 books=25 minflt=352 maxrss_kb=278956 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  [warmup] spsc block=0 pos=2 0.3194s retained=2113207 books=25 minflt=366 maxrss_kb=279364 occ=4096 empty=13043650 full=1905624 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 1 order: single,spsc
+  single block=1 pos=1 0.4131s retained=2113207 books=25 minflt=274 maxrss_kb=279364 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=1 pos=2 0.3216s retained=2113207 books=25 minflt=330 maxrss_kb=279376 occ=4096 empty=11865538 full=2366740 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 2 order: single,spsc
+  single block=2 pos=1 0.4545s retained=2113207 books=25 minflt=290 maxrss_kb=279376 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=2 pos=2 0.3179s retained=2113207 books=25 minflt=364 maxrss_kb=279376 occ=4096 empty=11967810 full=2246664 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 3 order: spsc,single
+  spsc block=3 pos=1 0.3166s retained=2113207 books=25 minflt=361 maxrss_kb=279404 occ=4096 empty=11566449 full=1038437 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=3 pos=2 0.4077s retained=2113207 books=25 minflt=288 maxrss_kb=279404 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 4 order: spsc,single
+  spsc block=4 pos=1 0.3169s retained=2113207 books=25 minflt=347 maxrss_kb=279404 occ=4096 empty=12049922 full=1615080 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=4 pos=2 0.4274s retained=2113207 books=25 minflt=279 maxrss_kb=279404 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 5 order: spsc,single
+  spsc block=5 pos=1 0.3197s retained=2113207 books=25 minflt=350 maxrss_kb=279404 occ=4096 empty=12469826 full=2821854 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=5 pos=2 0.4126s retained=2113207 books=25 minflt=283 maxrss_kb=279404 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 6 order: single,spsc
+  single block=6 pos=1 0.4132s retained=2113207 books=25 minflt=275 maxrss_kb=279404 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=6 pos=2 0.3108s retained=2113207 books=25 minflt=332 maxrss_kb=279404 occ=4096 empty=11486997 full=2392703 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 7 order: spsc,single
+  spsc block=7 pos=1 0.3204s retained=2113207 books=25 minflt=344 maxrss_kb=279436 occ=4096 empty=10562626 full=4325321 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=7 pos=2 0.4177s retained=2113207 books=25 minflt=253 maxrss_kb=279436 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 8 order: spsc,single
+  spsc block=8 pos=1 0.3195s retained=2113207 books=25 minflt=348 maxrss_kb=279436 occ=4096 empty=11382719 full=3124277 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=8 pos=2 0.4241s retained=2113207 books=25 minflt=277 maxrss_kb=279436 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 9 order: spsc,single
+  spsc block=9 pos=1 0.3415s retained=2113207 books=25 minflt=332 maxrss_kb=279436 occ=4096 empty=11636418 full=3449367 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  single block=9 pos=2 0.4160s retained=2113207 books=25 minflt=251 maxrss_kb=279436 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+block 10 order: single,spsc
+  single block=10 pos=1 0.4218s retained=2113207 books=25 minflt=251 maxrss_kb=279436 occ=0 empty=0 full=0 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+  spsc block=10 pos=2 0.3230s retained=2113207 books=25 minflt=317 maxrss_kb=279436 occ=4096 empty=13074754 full=2428940 pool_cap=0 pool_growth=0 flat_growth=0 pmr_over=0
+summary (median seconds over 10 timed blocks; descriptive only):
+  single: 0.416847s (n=10)
+  spsc: 0.319603s (n=10)
+final maxrss_kb=279436
+done: C:\Users\henry\OneDrive\Desktop\projects\market-data-engine\bench\results\msvc_inv1.csv
