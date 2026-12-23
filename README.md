@@ -81,9 +81,9 @@ Everything above describes `v1` (tag `v1`, the `main` branch): single-threaded b
 - **Allocation:** intrusive-list order storage over a pooled slab, an open-addressing order index and PMR price-level pools. Measured result: zero `operator new` calls on the consumer thread after warmup (the whole program still allocates about 33 times at startup).
 - **Latency:** fixed-bucket histogram with a separate service-time measurement (dequeue to book updated).
 - **IPC:** shared-memory seqlock snapshot publisher with a separate reader process, bounded retries and writer-crash detection.
-- **Feed handler:** MoldUDP64-format receiver with sequence tracking, bounded reordering, retransmit and explicit halt on unrecoverable gaps, tested with seeded fault injection (loopback and in-memory transports only).
+- **Feed handler:** MoldUDP64 receiver (packet layout, heartbeat and end-of-session sequence, and retransmit request checked against NASDAQ's MoldUDP64 v1.00 specification) with sequence tracking, bounded reordering, one-packet retransmit responses with follow-up requests, and an explicit halt on unrecoverable gaps or a session change, tested with seeded fault injection (loopback and in-memory transports only).
 
-What this is not: throughput never measurably beat the single-threaded run at this data volume (55,748 messages), the seqlock is x86 only and TSan does not validate its fence placement, and the feed handler's wire layout has not been checked against the primary NASDAQ document. See [docs/performance_log.md](docs/performance_log.md) (Stages 6-10) for measured numbers and caveats.
+What this is not: throughput never measurably beat the single-threaded run at this data volume (55,748 messages), the seqlock is x86 only and TSan does not validate its fence placement, and the feed handler is not a complete MoldUDP64 client (no multicast join, no UDP request channel, no late join mid-session, no retry of a lost retransmit request, and datagram headers are trusted). See [docs/performance_log.md](docs/performance_log.md) (Stages 6-10) for measured numbers and caveats.
 
 Linux / sanitizer builds (no MySQL needed):
 

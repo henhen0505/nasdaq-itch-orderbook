@@ -920,17 +920,73 @@ Code: `src/feed/`, tests `tests/test_mold_*.cpp`,
 `tests/test_packet_ring.cpp`, `tests/test_faulty_channel.cpp`, `tests/test_feed_integration.cpp`,
 `tests/test_loopback_socket.cpp` (+ helpers in `tests/feed/`), bench `bench/bench_feed.cpp`.
 
-What it is: a MoldUDP64-FORMAT sender and receiver. `MoldSender` packetizes raw length-prefixed ITCH
+What it is: a MoldUDP64 sender and receiver whose wire format was checked against the v1.00
+specification (below); not a complete MoldUDP64 client. `MoldSender` packetizes raw length-prefixed ITCH
 frames (configurable messages/packet and payload bytes, default 1452) into datagrams and keeps each in a
 `PacketRing` before sending it. `MoldReceiver` is a single-threaded state machine: sequence tracking, a
 sorted fixed-slot reorder buffer (not `seq % N`), duplicate and partial-overlap handling, gap detection
-with LOGICAL tick timeouts (no clock read anywhere in the receiver), one retransmit request in flight,
-and an explicit `GapError` HALT for every unrecoverable condition (it never skips a message). It plugs in
-as a `MessageSource` through `make_mold_source()`, so the same oracle (`compare_books`) used in Stages
-6-9 compares it with the direct `parse_buffer` run. Transports: in-memory `FaultyChannel` (seeded drop /
-burst / duplicate / reorder / truncate / corrupt-length) and `LoopbackUdpSocket` (Winsock2 / POSIX).
+with LOGICAL tick timeouts (no clock read anywhere in the receiver), one retransmit request in flight
+(and a new one for whatever a one-packet response left out), and an explicit `GapError` HALT for every
+unrecoverable condition it detects (with intact datagram headers it never skips a message; see the limits
+below). It plugs in as a `MessageSource` through `make_mold_source()`, so the same oracle (`compare_books`)
+used in Stages 6-9 compares it with the direct `parse_buffer` run. Transports: in-memory `FaultyChannel`
+(seeded drop / burst / duplicate / reorder / truncate / corrupt-length) and `LoopbackUdpSocket` (Winsock2 /
+POSIX).
 
 Numbers below are real runs on this machine. Nothing here is a claim about a production feed.
+
+### Checked against the MoldUDP64 v1.00 specification (2026-12-22)
+
+Source: NASDAQ, "MoldUDP64 Protocol Specification" V 1.00, nasdaqtrader.com (6-page PDF; revision table
+11/2/04 to 8/2/24, the last entry "Updated formatting").
+
+| Item | Spec | This code |
+|---|---|---|
+| Downstream header: session (10 bytes, alphanumeric), sequence (8, first message in the packet), count (2) | p.3 | matches (`mold_wire.h`) |
+| Byte order of every number field | big-endian, p.2 | matches |
+| Message block: 2-byte length that does not count itself, then the data, which may be zero length | p.4 | matches; a zero-length block takes a sequence number and delivers nothing |
+| Heartbeat: count 0, carries the next expected sequence number | p.4 | matches (previously an unverified assumption) |
+| End of session: count 0xFFFF, carries the next expected sequence, sent "for a short while"; re-requests may still be made | p.4 | matches: sent 3 times by default, and the receiver keeps requesting during it |
+| Request packet: session, first requested sequence, requested message count | p.5 | matches |
+| Response to a request: one downstream packet with only the requested messages that fit; the client requests the rest | p.5 | did not match; fixed and tested against the in-memory server, which resends whole stored packets (below) |
+| Receiver example: a session that does not match aborts with an error | p.6 (a "typical" client) | did not match; fixed (below) |
+
+Two fixes came out of the check:
+- **Partial retransmit responses.** The receiver kept its one request in flight until the whole requested
+  range had arrived, and the in-memory server answered a request with every stored datagram in the range, so
+  each hid the other's assumption. With the server answering one packet per request, as the spec says, the old
+  receiver recovered 0 of the 300 property-test seeds (it had recovered 109): any gap wider than one datagram
+  waited until it timed out. A request now counts as settled as soon as any of it arrives, and the receiver
+  requests the rest. This exposed a second assumption: a datagram that failed validation counted as
+  "retransmit requested" as soon as any request covered it, so with one-packet responses its adjacent corrupt
+  duplicate looked like a failed retransmit (89 seeds halted with `ParseFailureRepeated`). It now counts as
+  requested only once a request starts inside it, and its range stays a known gap until it is delivered. With
+  the one-packet server the property test is back to 109 matched and 191 explicit halts, the same distribution
+  as before, with wrong books = 0.
+- **Session change.** A datagram from another session used to reset the receiver (sequence back to 1, reorder
+  buffer and allowlist cleared) and keep delivering into the same consumer, whose books still held the first
+  session. One stray datagram was enough to make the receiver re-request and re-deliver the session prefix: a
+  hand-built case delivered locates 1 2 3 1 1 2 3 4 5 (the stray message, then the prefix a second time). Any
+  datagram from another session now halts with `GapError(SessionChanged)`.
+
+Still true after the check (outside what it covers): no multicast join and no UDP request channel (the
+retransmit client is in-memory); datagrams over 1,500 bytes are dropped as malformed (the spec leaves the
+maximum payload to the sender); the receiver has to see the session from sequence 1 (no late join from a
+configured start sequence); a lost request or response is not retried, the receiver halts after
+`gap_timeout_ticks` (in-memory responses are only lost when a test drops them on purpose); message data must
+be ITCH 5.0 frames of a known type and exact length, which is stricter than the spec.
+
+Header fields are trusted (on a real network the UDP checksum is the only protection), and `FaultyChannel`
+corrupts message-length fields only, so no test covers a corrupted header. An uncommitted probe showed what
+one does: a datagram whose sequence changed from 6 to 5, with valid framing, made the receiver skip message 6
+and deliver 10 twice, with no halt; a datagram that fails validation and carries a forged sequence far ahead
+(100,000 in a 200-message stream) makes the receiver wait for messages that never come and halt with
+`RetransmitRefused` after delivering everything. The second case is new with the "known gap" rule above.
+
+The retransmit path has been tested only against a server that resends whole stored packets on their original
+boundaries. A server that starts its response at the requested sequence, which is what the spec describes, is
+untested; in an uncommitted probe with a corrupt original and a corrupt duplicate of it, the receiver halted
+with `ParseFailureRepeated` where it could have continued.
 
 ### Benchmark: `bench_feed` (release builds, real sample)
 
@@ -940,59 +996,90 @@ seeds. Every run is verified: count and an order-sensitive hash of the delivered
 direct `parse_buffer` baseline (55,748 retained messages), else the row would say FAILED/HALTED.
 Callback = cheap hash, no order book, so this isolates the feed handler.
 
+Re-run 2026-12-22 after the specification fixes. The server now resends one packet per request, so requests
+equal datagrams resent. Loss levels run interleaved (each round runs 0%, 1%, 5%, 10%, 20% once, so slow drift
+in the machine spreads over every level; `--sequential` gives the old order). Seeds 100, 101, ... per round,
+the same on both platforms. These binaries predate the last receiver change (the "known gap" rule), which
+only affects datagrams that fail validation; drop-only runs never produce one.
+
 Stream A "compact" (all Stock Directory frames + every frame of the 5 target tickers, 1,868,971 bytes,
 1,303 datagrams, same 55,748 retained messages as the full sample). Channel pre-filled on one thread
 (untimed); only the receiver is timed. 7 runs per row, mean and sample stddev.
 
 | platform | loss | mean s | sd s | retained msg/s | datagrams received | retransmit requests | datagrams resent |
 |---|---|---|---|---|---|---|---|
-| WSL g++ | 0% | 0.0018 | 0.0002 | 31,776,960 | 1303 | 0.0 | 0.0 |
-| WSL g++ | 1% | 0.0018 | 0.0002 | 30,800,404 | 1303 | 14.7 | 15.0 |
-| WSL g++ | 5% | 0.0019 | 0.0004 | 29,043,628 | 1303 | 60.0 | 62.6 |
-| WSL g++ | 10% | 0.0018 | 0.0001 | 31,585,182 | 1303 | 116.0 | 128.7 |
-| WSL g++ | 20% | 0.0018 | 0.0001 | 30,706,871 | 1303 | 214.4 | 269.7 |
-| MSVC | 0% | 0.0032 | 0.0001 | 17,515,710 | 1303 | 0.0 | 0.0 |
-| MSVC | 1% | 0.0038 | 0.0008 | 14,588,807 | 1303 | 14.7 | 15.0 |
-| MSVC | 5% | 0.0039 | 0.0004 | 14,449,546 | 1303 | 60.0 | 62.6 |
-| MSVC | 10% | 0.0043 | 0.0006 | 12,918,770 | 1303 | 116.0 | 128.7 |
-| MSVC | 20% | 0.0037 | 0.0005 | 15,140,567 | 1303 | 214.4 | 269.7 |
+| WSL g++ | 0% | 0.0020 | 0.0004 | 27,527,552 | 1303 | 0.0 | 0.0 |
+| WSL g++ | 1% | 0.0019 | 0.0003 | 28,893,892 | 1303 | 15.0 | 15.0 |
+| WSL g++ | 5% | 0.0019 | 0.0001 | 29,486,757 | 1303 | 62.6 | 62.6 |
+| WSL g++ | 10% | 0.0019 | 0.0001 | 29,455,217 | 1303 | 128.7 | 128.7 |
+| WSL g++ | 20% | 0.0022 | 0.0006 | 25,076,891 | 1303 | 269.7 | 269.7 |
+| MSVC | 0% | 0.0029 | 0.0002 | 19,220,040 | 1303 | 0.0 | 0.0 |
+| MSVC | 1% | 0.0031 | 0.0006 | 17,954,680 | 1303 | 15.0 | 15.0 |
+| MSVC | 5% | 0.0029 | 0.0002 | 19,286,438 | 1303 | 62.6 | 62.6 |
+| MSVC | 10% | 0.0030 | 0.0003 | 18,646,241 | 1303 | 128.7 | 128.7 |
+| MSVC | 20% | 0.0030 | 0.0002 | 18,805,467 | 1303 | 269.7 | 269.7 |
 
 Stream B "full" (the whole 274,452,074-byte sample: 8,015,810 frames, 191,766 datagrams, of
 which 55,748 messages are retained by the parser; the rest are validated and skipped). Sender on its own
-thread into a bounded 4,096-datagram queue; the timed window is sender + receiver wall clock. 3 runs per
-row. `frames/s` = all frames sequenced (retained or not) per second.
+thread into a bounded 4,096-datagram queue; the timed window is sender + receiver wall clock. 8 runs per
+row (`--runs-b 8`; the default is 3). `frames/s` = all frames sequenced (retained or not) per second.
 
 | platform | loss | mean s | sd s | retained msg/s | frames/s | datagrams received | retransmit requests | datagrams resent |
 |---|---|---|---|---|---|---|---|---|
-| WSL g++ | 0% | 0.2720 | 0.0081 | 204,986 | 29,474,205 | 191,767 | 0.0 | 0.0 |
-| WSL g++ | 1% | 0.2774 | 0.0248 | 200,979 | 28,898,009 | 191,767 | 1,923.7 | 1,942.0 |
-| WSL g++ | 5% | 0.2506 | 0.0103 | 222,427 | 31,981,979 | 191,767 | 9,126.0 | 9,601.3 |
-| WSL g++ | 10% | 0.2604 | 0.0125 | 214,126 | 30,788,474 | 191,767 | 17,295.3 | 19,212.0 |
-| WSL g++ | 20% | 0.2838 | 0.0373 | 196,447 | 28,246,492 | 191,767 | 30,804.7 | 38,471.7 |
-| MSVC | 0% | 0.3555 | 0.0314 | 156,817 | 22,548,103 | 191,767 | 0.0 | 0.0 |
-| MSVC | 1% | 0.3964 | 0.0230 | 140,623 | 20,219,727 | 191,767 | 1,923.7 | 1,942.0 |
-| MSVC | 5% | 0.5616 | 0.0075 | 99,260 | 14,272,276 | 191,767 | 9,126.0 | 9,601.3 |
-| MSVC | 10% | 0.5826 | 0.0155 | 95,685 | 13,758,230 | 191,767 | 17,295.3 | 19,212.0 |
-| MSVC | 20% | 0.5756 | 0.0153 | 96,848 | 13,925,375 | 191,767 | 30,804.7 | 38,471.7 |
+| WSL g++ | 0% | 0.2537 | 0.0163 | 219,780 | 31,601,392 | 191,767 | 0.0 | 0.0 |
+| WSL g++ | 1% | 0.2526 | 0.0155 | 220,694 | 31,732,752 | 191,767 | 1,909.4 | 1,909.4 |
+| WSL g++ | 5% | 0.2520 | 0.0157 | 221,260 | 31,814,186 | 191,767 | 9,544.8 | 9,544.8 |
+| WSL g++ | 10% | 0.2539 | 0.0092 | 219,575 | 31,571,882 | 191,767 | 19,112.8 | 19,112.8 |
+| WSL g++ | 20% | 0.2597 | 0.0136 | 214,694 | 30,870,055 | 191,767 | 38,321.9 | 38,321.9 |
+| MSVC | 0% | 0.2855 | 0.0142 | 195,235 | 28,072,215 | 191,767 | 0.0 | 0.0 |
+| MSVC | 1% | 0.2938 | 0.0288 | 189,731 | 27,280,817 | 191,767 | 1,909.4 | 1,909.4 |
+| MSVC | 5% | 0.2888 | 0.0134 | 193,036 | 27,755,936 | 191,767 | 9,544.8 | 9,544.8 |
+| MSVC | 10% | 0.2917 | 0.0146 | 191,123 | 27,480,884 | 191,767 | 19,112.8 | 19,112.8 |
+| MSVC | 20% | 0.2952 | 0.0162 | 188,818 | 27,149,444 | 191,767 | 38,321.9 | 38,321.9 |
 
 Reading:
-- On WSL g++, recovery cost is within noise of the clean run at every loss rate (stream A: 0.0018-0.0019 s
-  throughout; stream B: 0.25-0.28 s, with sd up to 0.037 s at 20%). The retransmit "round trip" is a
-  mutex-protected queue insert on the same machine, so this measures the receiver's reorder/dedupe
-  bookkeeping, not recovery latency. The counters (requests, datagrams resent) do grow with loss as expected.
-- On MSVC stream B slows from 0.36 s (clean) to 0.56-0.58 s (5-20% loss). Not investigated; the same code and
-  seeds on g++ show no such step, so it is a platform effect (allocator or mutex cost in the channel/ring
-  under MSVC is a guess, not a measurement).
+- On both platforms recovery cost is within noise of the clean run at every loss rate (stream B: g++
+  0.252-0.260 s, MSVC 0.286-0.295 s, sd 0.009-0.029 s). The retransmit "round trip" is a mutex-protected queue
+  insert on the same machine, so this measures the receiver's reorder/dedupe bookkeeping, not recovery
+  latency. The counters grow with loss as expected.
 - Request and resent counts are identical on both platforms for the same seeds, which is the point of the
   hand-rolled RNG mapping.
 - "datagrams received" is the same 191,767 at every loss rate in B: each lost original is replaced by exactly
   one resent datagram (lost 20% of 191,766 = ~38,400 resent; 153,400 + 38,400 = 191,800). It also includes
   the end-of-session copies.
-- Reorder buffer peak was 1 datagram in every row: a retransmit response is injected at the head of the queue,
-  so the gap closes on the next receive. That is a property of this in-memory model, not of a network.
-- Stream B retained msg/s is low because 99.9% of frames are filtered; frames/s (~29M/s on g++) is the
-  meaningful rate there. Stream A is the cleaner "messages through the receiver" figure: ~30M retained msg/s
-  on g++ and ~13-17M on MSVC, with a callback that only hashes.
+- Reorder buffer peak was 1 datagram in every lossy row (0 at 0%): a retransmit response is injected at the
+  head of the queue, so the gap closes on the next receive. That is a property of this in-memory model, not of
+  a network.
+- Stream B retained msg/s is low because 99.9% of frames are filtered; frames/s (~31M/s on g++, ~28M/s on
+  MSVC) is the meaningful rate there. Stream A is the cleaner "messages through the receiver" figure: ~25-29M
+  retained msg/s on g++ and ~18-19M on MSVC, with a callback that only hashes.
+- Absolute times move between sessions on this laptop by more than the differences inside a table (the same
+  receiver code measured 0.52 s and 0.37 s for clean MSVC stream B in two sweeps about a minute apart; see
+  below). Compare rows within one table, not across tables or sessions.
+
+### The first run's MSVC slowdown at 5-20% loss did not reproduce
+
+The first version of this section reported MSVC stream B slowing from 0.3555 s (0%) to 0.56-0.58 s (5-20%), 3
+runs per level with the levels run one after another, and called it "not investigated". Re-run on the original
+Stage 10 code (before the specification fixes), same machine and MSVC build, 8 runs per level, mean s (sd):
+
+| loss | sequential (original order) | interleaved | interleaved, retransmit client attached at 0% |
+|---|---|---|---|
+| 0% | 0.3741 (0.0154) | 0.3844 (0.0396) | 0.3848 (0.0523) |
+| 1% | 0.3988 (0.0307) | 0.3897 (0.0640) | 0.3686 (0.0481) |
+| 5% | 0.3738 (0.0431) | 0.4050 (0.0657) | 0.3778 (0.0527) |
+| 10% | 0.3638 (0.0131) | 0.4139 (0.0816) | 0.3692 (0.0392) |
+| 20% | 0.3578 (0.0123) | 0.4221 (0.0712) | 0.3709 (0.0626) |
+
+No loss level is slower than 0% beyond noise in any column. The interleaved column drifts up by 0.04 s from
+0% to 20%, inside one standard deviation, and the sequential column on the same code drifts the other way. The
+0% row used to be the only one without a retransmit client (`bench_feed` attached it only when loss > 0);
+attaching it at 0% changes nothing. A 3-run sweep in the original configuration, one to two minutes before
+these, measured 0.52-0.60 s at every level with no step. So the whole table moves by up to 40% between sweeps.
+The original step was clear within its own sweep (3 runs per level) but did not reproduce on the same code in
+8-run sweeps, sequential or interleaved. Its cause was not identified, and there is no evidence that it is a
+code effect; a slow stretch of the machine during those nine back-to-back runs would explain it. The columns
+come from `bench_feed --runs-b 8`, with `--sequential` for the first and `--client-at-zero` for the third.
 
 ### Caveats (must travel with the numbers)
 - In-memory FaultyChannel removes kernel socket cost: these are receiver-logic numbers, not network I/O numbers.
@@ -1013,12 +1100,26 @@ runs everywhere). MSVC Release (MySQL layer on, DB tests not run): 290 run, 289 
 pre-existing POSIX-only `SharedMemoryTest.ExistingMappingSurvivesCreatorTeardownOnPosixOnly`). TSan and ASan
 reported nothing. Wall times (ctest, whole suite): release 123 s, ASan 271 s, TSan 304 s.
 
-Breakdown of the new cases: MoldWire 7, PacketRing 5 (incl. a writer-vs-reader thread test for the mutex),
-FaultyChannel 21 (RNG golden values, fixed-seed fault-sequence golden hash, determinism, each fault type,
-close/inject/bounded-sender wake-ups, a 3-thread race test), MoldSender 9, RetransmitServer 2, MoldReceiver
-39 (+1 alloc), MessageParser 2 (regression vs `parse_buffer` on the real sample: all 55,748 messages
-field-for-field identical; allowlist persistence), FeedIntegration 1, FeedMatrix 20 (the 16-row fault matrix
-plus T01b, T14b, T14c, an oracle-sensitivity test and a consumer-failure test), FeedProperty 2, LoopbackSocket 5.
+After the specification check (2026-12-22): wsl-gcc-release 293/293, wsl-gcc-asan 283/283 (UBSan with
+`halt_on_error=1`), wsl-gcc-tsan 283/283, MSVC Release 293 run, 292 pass, 1 skipped (the same POSIX-only test);
+TSan, ASan and UBSan reported nothing. Wall times: release 82 s, ASan 154 s, TSan 216 s. Added:
+`PartialRetransmitResponseIsFollowedByARequestForTheRest`,
+`BadDatagramBehindAGapCountsAsRepeatedOnlyAfterItWasRequested`, `ZeroLengthMessageBlockTakesASequenceNumber`,
+`DatagramFromAnotherSessionHalts`, `ControlPacketFromAnotherSessionHalts` (the last two replace the two
+session-reset tests); T15 now asserts the `SessionChanged` halt after every session-A message and nothing from
+B; the server test asserts one packet per request. Before the fixes, the partial-response test, both session
+tests and T15 failed, and with the one-packet server the old receiver also failed T02-T04, T08 and T16 (0 of
+300 seeds recovered); all 3 T16b seeds halted (out-of-window), which that test allows. The zero-length test
+passed before and after (it pins existing behaviour), and the bad-datagram test was written for the second
+fix, so it has no run against the original code.
+
+Breakdown of the 114 cases Stage 10 first added: MoldWire 7, PacketRing 5 (incl. a writer-vs-reader thread
+test for the mutex), FaultyChannel 21 (RNG golden values, fixed-seed fault-sequence golden hash, determinism,
+each fault type, close/inject/bounded-sender wake-ups, a 3-thread race test), MoldSender 9, RetransmitServer 2,
+MoldReceiver 39 (+1 alloc), MessageParser 2 (regression vs `parse_buffer` on the real sample: all 55,748
+messages field-for-field identical; allowlist persistence), FeedIntegration 1, FeedMatrix 20 (the 16-row fault
+matrix plus T01b, T14b, T14c, an oracle-sensitivity test and a consumer-failure test), FeedProperty 2,
+LoopbackSocket 5.
 
 Cross-compiler determinism: the RNG golden values and the fixed-seed fault-sequence hash were recorded on
 g++ 13.3 and pass unchanged on MSVC; the 300-seed property run produced the identical outcome distribution
@@ -1031,23 +1132,33 @@ halted with `GapError` (out-of-window 101, reorder-buffer-full 59, gap-timeout-n
 retransmit-timeout 8, transport-closed 6). A large share of halts is by design of the random configs
 (about a quarter of seeds have no retransmit server; some use a 8-datagram buffer). T16b adds 3 full-sample
 seeds (1 under sanitizers) through the threaded path with 4% loss, 3% duplicates, 3% reorder, 1% truncation,
-1% corrupt length: all 3 matched, with about 15,100 retransmit requests each. The oracle itself is
-checked by `OracleDetectsASingleDroppedMessage` (one skipped Add Order must make `compare_books` non-empty).
+1% corrupt length: all 3 matched, with about 15,100 retransmit requests each (about 24,000 after the
+specification fix, one packet per request). The oracle itself is checked by `OracleDetectsASingleDroppedMessage`
+(one skipped Add Order must make `compare_books` non-empty).
 
 ### What may and may not be claimed
-Can: a MoldUDP64-format feed handler with sequence tracking, bounded reordering, one-at-a-time retransmit
-and explicit halt-on-gap; fault-injection tests over an in-memory transport and loopback UDP; across a
-randomized property test, every seed either reproduced the baseline books or halted with an explicit
-`GapError`; allocation-free receive->decode path after warmup (asserted with the operator-new counter in the
-non-sanitizer builds); the numbers above with their caveats.
-Must not: "MoldUDP64 compliant"; "production feed handler"; "handles the real NASDAQ feed"; network-realistic
-performance; "formally verified gap recovery"; "TSan validates the socket path" (TSan models the FaultyChannel
-mutex/condvar and PacketRing mutex; socket syscalls are opaque to it).
+Can: a MoldUDP64 feed handler whose packet layout, heartbeat / end-of-session sequence and request packet
+were checked against NASDAQ's v1.00 specification, with sequence tracking, bounded reordering, one-packet
+retransmit responses with follow-up requests, and an explicit halt on an unrecoverable gap or a session
+change; fault-injection tests over an in-memory transport and loopback UDP; across a randomized property test,
+every seed either reproduced the baseline books or halted with an explicit `GapError`; allocation-free
+receive->decode path after warmup (asserted with the operator-new counter in the non-sanitizer builds); the
+numbers above with their caveats. Must not: "MoldUDP64 compliant" or "a complete MoldUDP64 client" (no
+multicast, no UDP request channel, no late join, no request retry); "never skips a message" without "with
+intact headers"; tested against a server that starts its response at the requested sequence; "production feed
+handler"; "handles the real NASDAQ feed"; network-realistic performance; "formally verified gap recovery";
+"TSan validates the socket path" (TSan models the FaultyChannel mutex/condvar and PacketRing mutex; socket
+syscalls are opaque to it).
 
 ### Deviations from the original design (all deliberate)
 - Heartbeat and end-of-session packets carry the NEXT message sequence. The original design ignored the
   end-of-session sequence; ignoring it makes a lost tail undetectable (the receiver would end "cleanly" with
-  messages missing), which the property test would have caught. Unverified against the primary document.
+  messages missing), which the property test would have caught. The v1.00 specification says the same (both
+  "contain the next expected Sequence Number").
+- A datagram from another session halts (`SessionChanged`). The original design reset and carried on, which
+  could re-deliver messages into the same books (see the specification check above).
+- The in-memory retransmit server answers each request with one stored packet, the one that holds the first
+  requested sequence, and the receiver requests the rest (see the specification check above).
 - End-of-session is sent 3 times (configurable) so one dropped copy does not strand the receiver. A transport
   that closes before any end-of-session arrives is a `GapError(TransportClosed)`, never a clean finish.
 - Framing validation is stricter than `parse_buffer`: before a datagram is delivered or buffered, its blocks
@@ -1062,9 +1173,10 @@ mutex/condvar and PacketRing mutex; socket syscalls are opaque to it).
 - `FaultyChannel` additions: `inject()` (fault-free, front-of-queue, models a fast retransmit response) and an
   optional queue bound; "reorder" means a packet overtakes up to N queued ones; a duplicate is an identical
   adjacent copy of the (possibly already corrupted) datagram.
-- A parse failure is retried once only when a retransmit was actually requested for it; a second failure after
-  a request halts (`ParseFailureRepeated`). A parser exception on an already-validated datagram (unreachable)
-  halts immediately, since earlier messages of that datagram were already delivered.
+- A parse failure is retried once only when a retransmit was actually requested for it, meaning a request
+  that starts inside the failed datagram (a one-packet response to an earlier start cannot carry it); a second
+  failure after that halts (`ParseFailureRepeated`). A parser exception on an already-validated datagram
+  (unreachable) halts immediately, since earlier messages of that datagram were already delivered.
 - `WinsockGuard` is reference-counted under a mutex (balanced `WSACleanup`), not a bare `std::once_flag`.
 - `MoldSender::send_all` returns the bytes consumed and stops at a trailing partial frame (the real sample ends
   mid-frame); the packet is stored in the ring BEFORE it is sent.
